@@ -1,3 +1,5 @@
+import tokens from "jsonwebtoken";
+import { checkNavigation } from "./navigation-browser.mjs";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
 import { SMTPServer } from "smtp-server";
 import { chromium } from "playwright-core";
@@ -95,12 +97,39 @@ function code() {
   return lines.at(-1).match(/code is (\d{6})/)[1];
 }
 try {
+  for (let n = 0; n < 80; n++) {
+    try {
+      await fetch(base + "/");
+      break;
+    } catch {
+      await pause(150);
+    }
+  }
+  await call("profile", undefined, "GET", 401);
+
+  const sid = new mongoose.Types.ObjectId();
+  const id = new mongoose.Types.ObjectId();
+  const userId = String(id);
+
+  const token = tokens.sign({ userId, role: "user", jti: String(sid) }, jwtSecret, { expiresIn: "10m" });
+  const dashboard = () =>
+    fetch(base + "/dashboard", { headers: { cookie: "authToken=" + token }, redirect: "manual" });
+  if (process.env.TEST_DB_OUTAGE === "1") {
+    await mongo.stop({ doCleanup: false });
+    const [offline] = await Promise.all([
+      dashboard(),
+      call("/api/auth/login", { email, password: pass }, "POST", 503),
+    ]);
+    assert.match(await offline.text(), /Dashboard temporarily unavailable/);
+    assert.equal(offline.headers.has("set-cookie"), false);
+    await mongo.start(true);
+  }
   await mongoose.connect(uri);
   const users = mongoose.connection.collection("users");
   const hash = await bcrypt.hash(pass, 10);
   const stamp = new Date();
   await users.insertMany([
-    { name: "Anna Doe", email, password: hash, isVerified: true, createdAt: stamp },
+    { _id: id, name: "Anna Doe", email, password: hash, isVerified: true, createdAt: stamp },
     {
       name: "Other",
       username: "taken",
@@ -117,15 +146,20 @@ try {
       createdAt: stamp,
     },
   ]);
-  for (let n = 0; n < 80; n++) {
-    try {
-      await fetch(base + "/");
-      break;
-    } catch {
-      await pause(150);
-    }
+  if (process.env.TEST_DB_OUTAGE === "1") {
+    await mongoose.connection.collection("accountsessions").insertOne({
+      _id: sid,
+      userId,
+      createdAt: stamp,
+      lastActive: stamp,
+      expiresAt: new Date(Date.now() + 600000),
+    });
+
+    const recovered = await dashboard();
+    assert.equal(recovered.status, 200);
+    assert.match(await recovered.text(), /Anna Doe/);
+    console.log("Dashboard recovered with original cookie after database outage");
   }
-  await call("profile", undefined, "GET", 401);
   await login();
   await call("profile", { name: "Ann", role: "admin" }, "PATCH", 400);
   await call("profile", { userId: "other", name: "Ann" }, "PATCH", 400);
@@ -207,19 +241,17 @@ try {
   console.log("Email factor, TOTP, recovery code reuse and password change passed");
   const saved = cookie;
   const testUser = await users.findOne({ googleId: "provider-test" });
-  const googleSession = await mongoose.connection
-    .collection("accountsessions")
-    .insertOne({
-      userId: String(testUser._id),
-      method: "google",
-      createdAt: new Date(),
-      lastActive: new Date(),
-      expiresAt: new Date(Date.now() + 60000),
-    });
-  const { default: jwt } = await import("jsonwebtoken");
+  const googleSession = await mongoose.connection.collection("accountsessions").insertOne({
+    userId: String(testUser._id),
+    method: "google",
+    createdAt: new Date(),
+    lastActive: new Date(),
+    expiresAt: new Date(Date.now() + 60000),
+  });
+
   cookie =
     "authToken=" +
-    jwt.sign(
+    tokens.sign(
       { userId: String(testUser._id), jti: String(googleSession.insertedId), role: "user" },
       jwtSecret,
       { expiresIn: 60 },
@@ -240,11 +272,16 @@ try {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
       page.setDefaultTimeout(9000);
       await page.route("**/*", (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
+      await checkNavigation(page, base);
       await page.goto(base + "/settings");
       await page.waitForURL(base + "/login");
       await page.context().addCookies([{ name: "authToken", value: cookie.split("=")[1], url: base }]);
       await page.goto(base + "/dashboard");
-      await page.getByRole("navigation").getByRole("link", { name: "Settings" }).first().click();
+      await page.getByRole("button", { name: "Open navigation" }).click();
+      const drawer = page.getByRole("dialog", { name: "Navigation" });
+      await drawer.getByRole("link", { name: "Planning Guide" }).waitFor();
+      await drawer.getByRole("button", { name: "Log out" }).waitFor();
+      await drawer.getByRole("link", { name: "Settings" }).click();
       await page.waitForURL(base + "/settings/profile");
       await page.getByLabel("Display name").fill("Anna");
       await page.getByRole("button", { name: "Save changes" }).click();

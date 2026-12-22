@@ -1,3 +1,5 @@
+import { suggestions, trackSelection } from "@/features/places/photo-search";
+import { findLocations } from "@/features/places/open-meteo";
 import { handle, body } from "@/features/places/http";
 import { byId, search, categoryList } from "@/features/places/query";
 import { change, create } from "@/features/places/manage";
@@ -19,6 +21,8 @@ async function route(req: Request, ctx: Context) {
       if (path.length > 2) throw new Problem("Unknown endpoint", 404);
       if (method === "GET") {
         if (!id) return search(q, true);
+        if (id === "suggestions" && !action) return suggestions(q.get("q") || "");
+        if (id === "locations" && !action) return findLocations(q.get("q") || "");
         if (id === "categories") return categoryList();
         if (id === "photos") {
           const query = q.get("q")?.trim();
@@ -47,6 +51,8 @@ async function route(req: Request, ctx: Context) {
       }
       if (method === "POST") {
         if (!id) return create(await body(req));
+        if (id === "unsplash-selection" && !action)
+          return trackSelection(object(await body(req)).download);
         if (action === "duplicate") return change(id, "duplicate");
         if (id === "upload" || action === "images") {
           const place = action ? await byId(id) : null;

@@ -36,6 +36,8 @@ const child = spawn(
       WEATHER_API_KEY: "",
       YOUTUBE_API_KEY: "",
       GOOGLE_PLACES_API_KEY: "",
+      PEXELS_API_KEY: "",
+      UNSPLASH_ACCESS_KEY: "",
     },
   },
 );
@@ -94,6 +96,8 @@ try {
   await call(api, "GET", undefined, 403);
   await users.updateOne({ email }, { $set: { role: "admin" } });
   await signIn(username, "admin");
+  await call(api + "/suggestions?q=Test", "GET", undefined, 403, false);
+  await call(api + "/suggestions?q=x", "GET", undefined, 400);
   console.log("User isolation, live demotion and database admin login passed");
   await call(api, "GET", undefined, 403, false);
   await call(api, "POST", {}, 403, false);

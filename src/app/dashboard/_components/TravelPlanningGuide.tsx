@@ -1,5 +1,19 @@
 import {
-  MapPin, Wallet, CalendarDays, TrainFront, BedDouble, Route, Files, Backpack, Globe2, LifeBuoy, HeartPulse, CreditCard, Wifi, ListChecks, Download,
+  MapPin,
+  Wallet,
+  CalendarDays,
+  TrainFront,
+  BedDouble,
+  Route,
+  Files,
+  Backpack,
+  Globe2,
+  LifeBuoy,
+  HeartPulse,
+  CreditCard,
+  Wifi,
+  ListChecks,
+  Download,
 } from "lucide-react";
 
 const steps = [
@@ -14,7 +28,11 @@ const steps = [
   [Globe2, "Local Research", "Learn about local culture, food, language basics, and customs."],
   [LifeBuoy, "Emergency Planning", "Note down emergency contacts and backup plans."],
   [HeartPulse, "Health Preparation", "Carry necessary medicines and check vaccination requirements."],
-  [CreditCard, "Payment Options", "Prepare local currency and ensure digital payment options are available."],
+  [
+    CreditCard,
+    "Payment Options",
+    "Prepare local currency and ensure digital payment options are available.",
+  ],
   [Wifi, "Connectivity", "Arrange for internet access or local SIM cards if needed."],
   [ListChecks, "Checklist", "Double-check tickets, IDs, bookings, and packed items before leaving."],
 ] as const;
@@ -27,10 +45,14 @@ const checklist = [
 
 export default function TravelPlanningGuide() {
   return (
-    <section id="planning" aria-labelledby="planning-title" className="mx-auto max-w-7xl px-6 py-20">
+    <section
+      id="planning"
+      aria-labelledby="planning-title"
+      className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20"
+    >
       <div className="mb-10 flex flex-wrap items-center justify-between gap-6">
         <div>
-          <h2 id="planning-title" className="text-4xl font-bold md:text-5xl">
+          <h2 id="planning-title" className="text-3xl sm:text-4xl font-bold md:text-5xl">
             Travel Planning <span className="text-emerald-400">Guide</span>
           </h2>
           <p className="mt-4 text-gray-300">
@@ -48,12 +70,15 @@ export default function TravelPlanningGuide() {
       </div>
       <ol className="grid gap-4 lg:grid-cols-2">
         {steps.map(([Icon, title, description], index) => (
-          <li key={title} className="flex gap-4 rounded-2xl border border-white/10 bg-[#10231a] p-5">
-            <div className="h-fit rounded-xl bg-emerald-400/10 p-3 text-emerald-400">
+          <li
+            key={title}
+            className="flex gap-3 sm:gap-4 rounded-2xl border border-white/10 bg-[#10231a] p-4 sm:p-5"
+          >
+            <div className="h-fit rounded-xl bg-emerald-400/10 p-2 sm:p-3 text-emerald-400">
               <Icon size={22} aria-hidden="true" />
             </div>
             <div className="flex-1">
-              <h3 className="text-lg font-semibold">{title}</h3>
+              <h3 className="text-base sm:text-lg font-semibold">{title}</h3>
               <p className="mt-1 text-sm leading-6 text-gray-300">{description}</p>
             </div>
             <span aria-hidden="true" className="hidden font-mono text-emerald-300/70 sm:block">

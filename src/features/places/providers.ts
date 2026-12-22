@@ -1,3 +1,4 @@
+import { openMeteo } from "./open-meteo";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { Problem } from "./validate";
@@ -17,7 +18,8 @@ function secret(name: string) {
 }
 export async function weather(place: Destination) {
   const l = place.location;
-  if (!l?.latitude) return null;
+  if (!l?.latitude || !l.longitude) return null;
+  if (!process.env.WEATHER_API_KEY) return openMeteo(l.latitude, l.longitude);
   const base = "https://api.openweathermap.org/data/2.5/";
   const params = new URLSearchParams({
     lat: l.latitude,
@@ -43,6 +45,7 @@ export async function weather(place: Destination) {
       }),
     );
   return {
+    provider: "OpenWeather",
     temperature: Math.round(w.main.temp) + "°C",
     feelsLike: Math.round(w.main.feels_like) + "°C",
     condition: w.weather[0].description,
@@ -85,7 +88,9 @@ export async function videos(p: Destination, page = "") {
       videoEmbeddable: "true",
       videoSyndicated: "true",
       maxResults: "8",
-      q: p.youtubeSearchKeywords || p.name + " " + (p.location?.country || "") + " travel guide",
+      q:
+        p.youtubeSearchKeywords ||
+        [p.name, p.location?.state, p.location?.country, "travel guide"].filter(Boolean).join(" "),
       key,
     });
     if (page) params.set("pageToken", page);

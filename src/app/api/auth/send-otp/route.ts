@@ -1,3 +1,4 @@
+import { isDatabaseUnavailable, unavailableResponse } from "@/lib/database-errors";
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest) {
       message: "A new OTP has been sent",
     });
   } catch (error) {
+    if (isDatabaseUnavailable(error)) return unavailableResponse();
     console.error(error);
 
     return NextResponse.json({ message: "Could not resend OTP" }, { status: 500 });

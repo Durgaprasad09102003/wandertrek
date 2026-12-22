@@ -1,3 +1,4 @@
+import { isDatabaseUnavailable, unavailableResponse } from "@/lib/database-errors";
 import { z } from "zod";
 import { after } from "next/server";
 import { cookies } from "next/headers";
@@ -183,6 +184,7 @@ export async function handle(req: Request, path: string) {
   try {
     return Response.json(await processRequest(req, path), { headers });
   } catch (e) {
+    if (isDatabaseUnavailable(e)) return unavailableResponse();
     const conflict = (e as { code?: number }).code === 11000;
     const error =
       e instanceof Issue

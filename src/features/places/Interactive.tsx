@@ -148,23 +148,23 @@ export function Gallery({ photos, slug }: { photos: Row[]; slug?: string }) {
       </div>
       <div className="tiles">
         {filtered.map((photo, i) => (
-          <button
-            key={i}
-            className="group relative aspect-[4/3] overflow-hidden rounded-xl"
-            onClick={() => {
-              setIndex(i);
-              setZoom(false);
-              ref.current?.showModal();
-            }}
-            aria-label={"Open photo " + (i + 1)}
-          >
+          <div key={i} className="group relative aspect-[4/3] overflow-hidden rounded-xl">
+            <button
+              className="absolute inset-0 z-[1]"
+              onClick={() => {
+                setIndex(i);
+                setZoom(false);
+                ref.current?.showModal();
+              }}
+              aria-label={"Open photo " + (i + 1)}
+            />
             <Photo
               photo={photo}
               slug={slug}
               index={photos.indexOf(photo)}
               alt={photo.title || "Destination photo"}
             />
-          </button>
+          </div>
         ))}
       </div>
       {!filtered.length && <p>No photos in this category.</p>}

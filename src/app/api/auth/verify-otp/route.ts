@@ -1,3 +1,4 @@
+import { isDatabaseUnavailable, unavailableResponse } from "@/lib/database-errors";
 import { NextRequest, NextResponse } from "next/server";
 
 import connectDB from "@/lib/mongodb";
@@ -49,6 +50,7 @@ export async function POST(req: NextRequest) {
       success: true,
     });
   } catch (error) {
+    if (isDatabaseUnavailable(error)) return unavailableResponse();
     console.error("OTP verification error:", error);
 
     return NextResponse.json({ message: "OTP verification failed" }, { status: 500 });

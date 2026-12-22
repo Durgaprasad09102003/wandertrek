@@ -3,8 +3,16 @@ import { useState } from "react";
 import type { Row } from "@/features/places/fields";
 import Photo from "@/features/places/Photo";
 import { api } from "./client";
-export default function ImageField({ row, update }: { row: Row; update: (patch: Row) => void }) {
-  const [query, setQuery] = useState(""),
+export default function ImageField({
+  row,
+  update,
+  name = "",
+}: {
+  name?: string;
+  row: Row;
+  update: (patch: Row) => void;
+}) {
+  const [query, setQuery] = useState(name),
     [photos, set] = useState<Row[]>([]),
     [message, notify] = useState("");
   async function upload(file: File) {
@@ -18,6 +26,7 @@ export default function ImageField({ row, update }: { row: Row; update: (patch: 
         photoIndex: "",
         source: "",
         attribution: "",
+        creditUrl: "",
       });
       notify("Uploaded");
     } catch (e) {
@@ -25,6 +34,7 @@ export default function ImageField({ row, update }: { row: Row; update: (patch: 
     }
   }
   async function find() {
+    if (!query.trim()) return;
     notify("Searching…");
     try {
       const results = await api("/photos?q=" + encodeURIComponent(query));
@@ -41,7 +51,17 @@ export default function ImageField({ row, update }: { row: Row; update: (patch: 
         <input
           type="url"
           value={row.url || ""}
-          onChange={(e) => update({ url: e.target.value, placeRef: "", photoIndex: "" })}
+          onChange={(e) =>
+            update({
+              url: e.target.value,
+              placeRef: "",
+              photoIndex: "",
+              source: "",
+              attribution: "",
+              creditUrl: "",
+              title: "",
+            })
+          }
         />
       </label>
       <label>
@@ -65,6 +85,9 @@ export default function ImageField({ row, update }: { row: Row; update: (patch: 
           Google Maps · {row.title} · position {Number(row.photoIndex) + 1}. Photos can change.
         </p>
       )}
+      <p className="muted text-sm">
+        Optional Google Places search requires a configured key. Usage charges may apply.
+      </p>
       <div className="flex gap-3">
         <input
           aria-label="Google Places search"
@@ -72,7 +95,7 @@ export default function ImageField({ row, update }: { row: Row; update: (patch: 
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button className="pill" onClick={find}>
+        <button className="pill" disabled={!query.trim()} onClick={find}>
           Search
         </button>
       </div>
@@ -91,6 +114,7 @@ export default function ImageField({ row, update }: { row: Row; update: (patch: 
                 kind: "External",
                 source: "",
                 attribution: "",
+                creditUrl: "",
               });
               set([]);
               notify("");

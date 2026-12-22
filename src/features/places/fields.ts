@@ -116,7 +116,7 @@ function group(
   return { step, key, label, fields, repeat, fixed };
 }
 const photo =
-  "url:image:Photo URL|alt|title|caption|source|attribution|kind:kind|placeRef:text:Google place ID|photoIndex:number:Google photo position";
+  "url:image:Photo URL|alt|title|caption|source|attribution|creditUrl:url:Photographer profile|kind:kind|placeRef:text:Google place ID|photoIndex:number:Google photo position";
 export const groups = [
   group(
     1,

@@ -1,3 +1,4 @@
+import { isDatabaseUnavailable, unavailableResponse } from "@/lib/database-errors";
 import { NextRequest, NextResponse } from "next/server";
 import { passwordLogin } from "@/lib/auth/password-login";
 export async function POST(req: NextRequest) {
@@ -21,7 +22,8 @@ export async function POST(req: NextRequest) {
         { status: 401 },
       );
     return NextResponse.json({ message: "Login successful", success: true, role });
-  } catch {
+  } catch (error) {
+    if (isDatabaseUnavailable(error)) return unavailableResponse();
     return NextResponse.json({ message: "Login unavailable" }, { status: 500 });
   }
 }

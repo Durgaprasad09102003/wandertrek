@@ -1,3 +1,4 @@
+import { isDatabaseUnavailable, unavailableResponse } from "@/lib/database-errors";
 import { account } from "@/lib/auth/session";
 import { updatePassword } from "@/lib/auth/password";
 import { digest, limit } from "@/lib/auth/verification";
@@ -29,6 +30,7 @@ export async function POST(req: Request) {
     }
     return Response.json({ message: "Password updated. Sign in again." });
   } catch (e) {
+    if (isDatabaseUnavailable(e)) return unavailableResponse();
     return Response.json(
       { message: e instanceof Issue ? e.message : "Check the password requirements." },
       { status: 400 },

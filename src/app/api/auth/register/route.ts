@@ -1,3 +1,4 @@
+import { isDatabaseUnavailable, unavailableResponse } from "@/lib/database-errors";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
@@ -70,6 +71,7 @@ export async function POST(req: NextRequest) {
       email: normalizedEmail,
     });
   } catch (error) {
+    if (isDatabaseUnavailable(error)) return unavailableResponse();
     console.error("Register error:", error);
 
     return NextResponse.json({ message: "Registration failed. Please try again." }, { status: 500 });

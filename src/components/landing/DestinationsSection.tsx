@@ -24,24 +24,16 @@ const destinations = [
 
 export default function DestinationsSection() {
   return (
-    <section
-      id="destinations"
-      className="mx-auto max-w-7xl scroll-mt-10 px-6 py-24"
-    >
+    <section id="destinations" className="mx-auto max-w-7xl scroll-mt-10 px-4 sm:px-6 py-14 md:py-24">
       <div className="mb-12 flex flex-wrap items-end justify-between gap-5">
-
         <div>
           <p className="mb-3 text-sm font-semibold uppercase tracking-[0.25em] text-emerald-400">
             Discover the world
           </p>
 
-          <h2 className="text-4xl font-bold md:text-5xl">
-            Popular Destinations
-          </h2>
+          <h2 className="text-3xl sm:text-4xl font-bold md:text-5xl">Popular Destinations</h2>
 
-          <p className="mt-4 text-gray-400">
-            Extraordinary places for your next extraordinary journey.
-          </p>
+          <p className="mt-4 text-gray-400">Extraordinary places for your next extraordinary journey.</p>
         </div>
 
         <Link
@@ -53,14 +45,12 @@ export default function DestinationsSection() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-7 md:grid-cols-3">
-
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {destinations.map((destination) => (
           <article
             key={destination.name}
-            className="group relative h-[420px] overflow-hidden rounded-3xl border border-white/10"
+            className="group relative h-[330px] lg:h-[420px] overflow-hidden rounded-3xl border border-white/10"
           >
-
             <div
               className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
               style={{
@@ -74,14 +64,11 @@ export default function DestinationsSection() {
               {destination.category}
             </div>
 
-            <div className="absolute bottom-0 left-0 w-full p-7">
-
-              <h3 className="text-3xl font-bold">
-                {destination.name}
-              </h3>
+            <div className="absolute bottom-0 left-0 w-full p-5 lg:p-7">
+              <h3 className="text-2xl lg:text-3xl font-bold">{destination.name}</h3>
 
               <div className="mt-2 flex items-center gap-2 text-sm text-gray-300">
-                <MapPin size={16} className="text-emerald-400" />
+                <MapPin size={16} className="shrink-0 text-emerald-400" />
                 {destination.location}
               </div>
             </div>

@@ -1,3 +1,4 @@
+import MobileMenu from "@/components/navigation/MobileMenu";
 import "@/features/places/places.css";
 import "./settings.css";
 import { account } from "@/lib/auth/session";
@@ -19,10 +20,13 @@ export default async function Layout({ children }: { children: React.ReactNode }
             <Compass className="accent" />
             WanderTrek
           </Link>
-          <Link href="/places" className="accent">
-            Travista
-          </Link>
-          <LogoutButton />
+          <div className="hidden items-center gap-4 lg:flex">
+            <Link href="/places" className="accent">
+              Travista
+            </Link>
+            <LogoutButton />
+          </div>
+          <MobileMenu userName={a.user.name} admin={a.admin} />
         </div>
       </header>
       <div className="wrap py-7 lg:py-10">

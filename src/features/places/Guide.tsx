@@ -247,10 +247,23 @@ export default function Guide({
       <>
         {live && (
           <>
-            <h3>Current weather · OpenWeather · Local time</h3>
+            <h3>
+              Current weather ·{" "}
+              <a
+                className="underline"
+                href={
+                  live.provider === "Open-Meteo"
+                    ? "https://open-meteo.com/"
+                    : "https://openweathermap.org/"
+                }
+              >
+                {live.provider}
+              </a>{" "}
+              · Local time
+            </h3>
             <div className="tiles my-4">
               {Object.entries(live)
-                .filter(([k]) => k !== "forecast")
+                .filter(([k]) => k !== "forecast" && k !== "provider")
                 .map(([k, v]) => (
                   <p key={k}>
                     <span className="muted capitalize">{k.replace("feelsLike", "Feels like")} </span>

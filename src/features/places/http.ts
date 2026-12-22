@@ -1,3 +1,4 @@
+import { isDatabaseUnavailable, unavailableResponse } from "@/lib/database-errors";
 import { Problem } from "./validate";
 import { isAdmin } from "@/lib/auth/access";
 import connectDB from "@/lib/mongodb";
@@ -31,6 +32,7 @@ export async function handle(req: Request, admin: boolean, run: () => Promise<un
     await connectDB();
     return Response.json(await run(), { status, headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
+    if (isDatabaseUnavailable(e)) return unavailableResponse();
     const duplicate = (e as { code?: number })?.code === 11000;
     return Response.json(
       {

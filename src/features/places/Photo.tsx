@@ -3,7 +3,16 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Mountain } from "lucide-react";
 import type { Row } from "./fields";
-export default function Photo({
+export default function Photo(props: Parameters<typeof PhotoContent>[0]) {
+  const { photo, slug, index } = props;
+  return (
+    <PhotoContent
+      key={JSON.stringify([photo?.url, photo?.placeRef, photo?.photoIndex, slug, index])}
+      {...props}
+    />
+  );
+}
+function PhotoContent({
   photo,
   alt,
   slug,
@@ -38,6 +47,12 @@ export default function Photo({
     /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(v\d+\/)/,
     "$1f_auto,q_auto,w_" + (eager ? 1800 : 900) + "/$2",
   );
+  const provider =
+    item.source === "Unsplash"
+      ? "https://unsplash.com/?utm_source=wandertrek&utm_medium=referral"
+      : item.source === "Pexels"
+        ? "https://www.pexels.com/"
+        : "";
   return (
     <>
       <Image
@@ -56,8 +71,20 @@ export default function Photo({
         onError={() => setBroken(true)}
       />
       {(item.attribution || item.source) && (
-        <span className="absolute bottom-1 right-1 z-10 rounded bg-black/70 px-2 py-1 text-xs text-white">
-          {[item.source, item.attribution].filter(Boolean).join(" · ")}
+        <span className="absolute bottom-1 right-1 z-10 max-w-[95%] break-words rounded bg-black/70 px-2 py-1 text-xs text-white">
+          {provider && item.creditUrl?.startsWith("https://") ? (
+            <>
+              <a className="underline" target="_blank" rel="noreferrer" href={item.creditUrl}>
+                {item.attribution}
+              </a>{" "}
+              on{" "}
+              <a className="underline" target="_blank" rel="noreferrer" href={provider}>
+                {item.source}
+              </a>
+            </>
+          ) : (
+            [item.source, item.attribution].filter(Boolean).join(" · ")
+          )}
         </span>
       )}
     </>
