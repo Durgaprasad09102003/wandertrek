@@ -1,12 +1,11 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import OTP from "@/models/OTP";
-import { generateOTP, hashOTP } from "@/lib/otp";
-import { sendOTPEmail } from "@/lib/mailer";
+import { generateOTP, hashOTP } from "@/lib/auth/otp";
+import { sendOTPEmail } from "@/lib/auth/registration-mail";
 
 const schema = z.object({
   name: z.string().min(2).max(80),
@@ -19,10 +18,7 @@ export async function POST(req: NextRequest) {
     const body = schema.safeParse(await req.json());
 
     if (!body.success) {
-      return NextResponse.json(
-        { message: "Invalid registration details" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Invalid registration details" }, { status: 400 });
     }
 
     const { name, email, password } = body.data;
@@ -34,11 +30,8 @@ export async function POST(req: NextRequest) {
       email: normalizedEmail,
     });
 
-    if (existingUser?.isVerified) {
-      return NextResponse.json(
-        { message: "Email already registered" },
-        { status: 409 }
-      );
+    if (existingUser?.isVerified || existingUser?.role === "admin") {
+      return NextResponse.json({ message: "Email already registered" }, { status: 409 });
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
@@ -52,6 +45,7 @@ export async function POST(req: NextRequest) {
         name,
         email: normalizedEmail,
         password: hashedPassword,
+        role: "user",
       });
     }
 
@@ -78,9 +72,6 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Register error:", error);
 
-    return NextResponse.json(
-      { message: "Registration failed. Please try again." },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Registration failed. Please try again." }, { status: 500 });
   }
 }

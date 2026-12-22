@@ -1,91 +1,27 @@
-
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import bcrypt from "bcryptjs";
-import connectDB from "@/lib/mongodb";
-import User from "@/models/User";
-import { createToken } from "@/lib/jwt";
-
+import { passwordLogin } from "@/lib/auth/password-login";
 export async function POST(req: NextRequest) {
+  const input = await req.json().catch(() => null);
+  if (
+    !input ||
+    typeof input.password !== "string" ||
+    typeof (input.email ?? input.username) !== "string"
+  )
+    return NextResponse.json({ message: "Invalid login details" }, { status: 400 });
   try {
-    const { email, password } = await req.json();
-
-    if (
-      typeof email !== "string" ||
-      typeof password !== "string" ||
-      email.length > 254 ||
-      password.length > 128
-    ) {
-      return NextResponse.json(
-        { message: "Invalid login details" },
-        { status: 400 }
-      );
-    }
-
-    await connectDB();
-
-    const user = await User.findOne({
-      email: email.toLowerCase().trim(),
-    }).select("+password");
-
-    
-    if (!user) {
-      return NextResponse.json(
-        { message: "Invalid email or password" },
-        { status: 401 }
-      );
-    }
-
-    if (!user.isVerified) {
-      return NextResponse.json(
-        { message: "Please verify your email first" },
-        { status: 403 }
-      );
-    }
-    
-    if (!user.password) {
-      return NextResponse.json(
-        {
-          message: "This account uses Google login. Please continue with Google.",
-        },
-        { status: 400 }
-      );
-    }
-    
-    const isMatch = await bcrypt.compare(
-      password,
-      user.password
+    const role = await passwordLogin(
+      input.email ?? input.username,
+      input.password,
+      false,
+      input.linkGoogle === true,
     );
-
-    if (!isMatch) {
+    if (!role)
       return NextResponse.json(
-        { message: "Invalid email or password" },
-        { status: 401 }
+        { message: "Check your credentials and make sure your email is verified." },
+        { status: 401 },
       );
-    }
-
-    const token = createToken(user._id.toString());
-
-    const cookieStore = await cookies();
-
-    cookieStore.set("authToken", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-
-    return NextResponse.json({
-      message: "Login successful",
-      success: true,
-    });
-  } catch (error) {
-    console.error(error);
-
-    return NextResponse.json(
-      { message: "Login failed" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Login successful", success: true, role });
+  } catch {
+    return NextResponse.json({ message: "Login unavailable" }, { status: 500 });
   }
 }

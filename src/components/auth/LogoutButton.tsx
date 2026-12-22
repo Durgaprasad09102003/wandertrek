@@ -1,6 +1,7 @@
 
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export default function LogoutButton() {
@@ -18,9 +19,11 @@ export default function LogoutButton() {
   return (
     <button
       onClick={handleLogout}
-      className="rounded-xl bg-red-600 px-6 py-3 font-semibold text-white hover:bg-red-700"
+      aria-label="Log out"
+      title="Log out"
+      className="shrink-0 cursor-pointer rounded-full p-2.5 text-emerald-400 transition hover:bg-white/10 hover:text-white"
     >
-      Logout
+      <LogOut size={20} aria-hidden="true" />
     </button>
   );
 }

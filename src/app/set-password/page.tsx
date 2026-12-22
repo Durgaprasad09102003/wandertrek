@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, Suspense } from "react";
@@ -56,11 +55,10 @@ function SetPasswordForm() {
       if (isResetFlow) {
         router.push("/login?reset=success");
       } else {
-        router.push("/dashboard");
+        router.push("/login?reset=success");
       }
 
       router.refresh();
-
     } catch (error) {
       console.error(error);
       setMessage("Something went wrong. Please try again.");
@@ -72,7 +70,6 @@ function SetPasswordForm() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-950 px-4">
       <div className="w-full max-w-md rounded-2xl border border-gray-800 bg-gray-900 p-8 shadow-xl">
-
         <h1 className="text-2xl font-bold text-white">
           {isResetFlow ? "Reset Your Password" : "Create Your Password"}
         </h1>
@@ -84,11 +81,8 @@ function SetPasswordForm() {
         </p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-
           <div>
-            <label className="mb-2 block text-sm text-gray-300">
-              New Password
-            </label>
+            <label className="mb-2 block text-sm text-gray-300">New Password</label>
 
             <input
               type="password"
@@ -102,9 +96,7 @@ function SetPasswordForm() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm text-gray-300">
-              Confirm Password
-            </label>
+            <label className="mb-2 block text-sm text-gray-300">Confirm Password</label>
 
             <input
               type="password"
@@ -117,22 +109,15 @@ function SetPasswordForm() {
             />
           </div>
 
-          {message && (
-            <p className="text-sm text-red-400">{message}</p>
-          )}
+          {message && <p className="text-sm text-red-400">{message}</p>}
 
           <button
             type="submit"
             disabled={loading || (isResetFlow && !token)}
             className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
           >
-            {loading
-              ? "Saving..."
-              : isResetFlow
-                ? "Reset Password"
-                : "Create Password"}
+            {loading ? "Saving..." : isResetFlow ? "Reset Password" : "Create Password"}
           </button>
-
         </form>
       </div>
     </div>

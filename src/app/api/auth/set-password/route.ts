@@ -1,122 +1,37 @@
-import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
-import crypto from "crypto";
-
-
-import connectDB from "@/lib/mongodb";
+import { account } from "@/lib/auth/session";
+import { updatePassword } from "@/lib/auth/password";
+import { digest, limit } from "@/lib/auth/verification";
+import { ensure, Issue } from "@/lib/auth/mail";
 import User from "@/models/User";
-import { getCurrentUser } from "@/lib/auth";
-
-
-export async function POST(request: Request) {
+import connectDB from "@/lib/mongodb";
+export async function POST(req: Request) {
   try {
-    const {
-      password,
-      confirmPassword,
-      token,
-    } = await request.json();
-
-    if (!password || !confirmPassword) {
-      return NextResponse.json(
-        { message: "Both password fields are required." },
-        { status: 400 }
-      );
-    }
-
-    if (password.length < 8) {
-      return NextResponse.json(
-        { message: "Password must contain at least 8 characters." },
-        { status: 400 }
-      );
-    }
-
-    if (password !== confirmPassword) {
-      return NextResponse.json(
-        { message: "Passwords do not match." },
-        { status: 400 }
-      );
-    }
-
+    const { token, password, confirmPassword } = await req.json();
     await connectDB();
-
-    let user;
-
     if (token) {
-      const hashedToken = crypto
-        .createHash("sha256")
-        .update(token)
-        .digest("hex");
-
-      user = await User.findOne({
-        resetPasswordToken: hashedToken,
-        resetPasswordExpires: { $gt: new Date() },
-      }).select("+resetPasswordToken +resetPasswordExpires");
-
-      console.log("RESET VALIDATION DEBUG:", {
-        tokenReceived: !!token,
-        tokenLength: token?.length,
-        hashedTokenLength: hashedToken.length,
-        userFound: !!user,
-      });
-
-      if (!user) {
-        return NextResponse.json(
-          { message: "Invalid or expired reset link." },
-          { status: 400 }
-        );
-      }
-
-      user.password = await bcrypt.hash(password, 12);
-
-      user.resetPasswordToken = undefined;
-      user.resetPasswordExpires = undefined;
-
-      await user.save();
-
-      return NextResponse.json({
-        message: "Password reset successfully.",
-      });
-    }
-
-    const currentUser = await getCurrentUser();
-
-    if (!currentUser) {
-      return NextResponse.json(
-        { message: "Please log in first." },
-        { status: 401 }
+      ensure(typeof token === "string" && token.length === 64, "Invalid reset link.");
+      const guard = { resetPasswordToken: digest(token), resetPasswordExpires: { $gt: new Date() } };
+      const user = await User.findOne(guard);
+      ensure(user, "Invalid or expired reset link.", 403);
+      await limit("reset-confirm:" + user.id);
+      await updatePassword(user.id, password, confirmPassword, guard);
+    } else {
+      const a = await account();
+      ensure(
+        a &&
+          a.session.googleAt &&
+          Date.now() - a.session.googleAt.getTime() < 300000 &&
+          !a.user.twoFactor,
+        "Verify your identity in Settings first.",
+        403,
       );
+      await updatePassword(a.id, password, confirmPassword, { password: { $exists: false } });
     }
-
-    user = await User.findById(currentUser._id).select("+password");
-
-    if (!user) {
-      return NextResponse.json(
-        { message: "User not found." },
-        { status: 404 }
-      );
-    }
-
-    if (user.password) {
-      return NextResponse.json(
-        { message: "Your password is already set." },
-        { status: 409 }
-      );
-    }
-
-    user.password = await bcrypt.hash(password, 12);
-
-    await user.save();
-
-    return NextResponse.json({
-      message: "Password created successfully.",
-    });
-
-  } catch (error) {
-    console.error("SET PASSWORD ERROR:", error);
-
-    return NextResponse.json(
-      { message: "Something went wrong. Please try again." },
-      { status: 500 }
+    return Response.json({ message: "Password updated. Sign in again." });
+  } catch (e) {
+    return Response.json(
+      { message: e instanceof Issue ? e.message : "Check the password requirements." },
+      { status: 400 },
     );
   }
 }

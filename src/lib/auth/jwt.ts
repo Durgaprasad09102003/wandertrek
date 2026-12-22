@@ -1,4 +1,3 @@
-
 import jwt, { JwtPayload } from "jsonwebtoken";
 
 function getJWTSecret(): string {
@@ -11,29 +10,20 @@ function getJWTSecret(): string {
   return secret;
 }
 
-export function createToken(userId: string): string {
-  return jwt.sign(
-    { userId },
-    getJWTSecret(),
-    {
-      expiresIn: "7d",
-      algorithm: "HS256",
-    }
-  );
+export function createToken(userId: string, role: "user" | "admin", sid: string): string {
+  return jwt.sign({ userId, role, jti: sid }, getJWTSecret(), {
+    expiresIn: role === "admin" ? "4h" : "7d",
+    algorithm: "HS256",
+  });
 }
 
-export function verifyToken(
-  token: string
-): (JwtPayload & { userId: string }) | null {
+export function verifyToken(token: string): (JwtPayload & { userId: string }) | null {
   try {
     const decoded = jwt.verify(token, getJWTSecret(), {
       algorithms: ["HS256"],
     });
 
-    if (
-      typeof decoded === "string" ||
-      typeof decoded.userId !== "string"
-    ) {
+    if (typeof decoded === "string" || typeof decoded.userId !== "string") {
       return null;
     }
 

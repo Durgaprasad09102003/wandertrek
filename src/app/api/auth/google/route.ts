@@ -1,27 +1,15 @@
-
-import { NextResponse } from "next/server";
-import { randomBytes } from "crypto";
-import { googleOAuthClient } from "@/lib/google-oauth";
-
-export async function GET() {
-  const state = randomBytes(32).toString("hex");
-
-  const authorizationUrl = googleOAuthClient.generateAuthUrl({
-    access_type: "online",
-    scope: ["openid", "email", "profile"],
-    state,
-    prompt: "select_account",
-  });
-
-  const response = NextResponse.redirect(authorizationUrl);
-
-  response.cookies.set("google_oauth_state", state, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 600,
-  });
-
-  return response;
+import { NextRequest, NextResponse } from "next/server";
+import { beginGoogle, configuration, newState } from "@/lib/auth/google/provider";
+export async function GET(req: NextRequest) {
+  try {
+    const { origin } = configuration();
+    // Start on the callback host so the browser sends the state cookie back.
+    if (req.headers.get("host") !== new URL(origin).host && process.env.NODE_ENV === "development") {
+      return NextResponse.redirect(new URL("/api/auth/google", origin));
+    }
+    const target = await beginGoogle(newState());
+    return NextResponse.redirect(target, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.redirect(new URL("/login?error=google_config", req.url));
+  }
 }

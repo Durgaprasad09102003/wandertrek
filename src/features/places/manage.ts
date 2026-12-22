@@ -1,0 +1,70 @@
+import { requireAdmin } from "@/lib/auth/access";
+import { randomUUID } from "node:crypto";
+import { identity } from "./identity";
+import Place from "@/models/Place";
+import { byId } from "./query";
+import { clean, Problem } from "./validate";
+import { cleanup } from "./providers";
+import type { Destination } from "./fields";
+
+function check(data: Partial<Destination>) {
+  if (!data.name) throw new Problem("Name required");
+  if (data.status === "published" && !data.shortDescription && !data.description)
+    throw new Problem("Add a description before publishing");
+}
+export async function create(raw: unknown) {
+  const data = clean(raw);
+  check(data);
+  const actor = await requireAdmin();
+  const fields = { ...data, ...(await identity(String(data.name))), createdBy: actor, updatedBy: actor };
+  try {
+    return await Place.create(fields);
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) throw error;
+    return Place.create({ ...fields, slug: fields.slug + "-" + randomUUID().slice(0, 8) });
+  }
+}
+export async function change(id: string, action: string, raw: unknown = {}) {
+  const current = await byId(id);
+  if (current.deletedAt && !["restore", "purge"].includes(action))
+    throw new Problem("Restore this destination first", 409);
+  if (!current.deletedAt && ["restore", "purge"].includes(action))
+    throw new Problem("Destination is not in trash", 409);
+  if (action === "duplicate")
+    return create({
+      ...current,
+      name: current.name.slice(0, 140) + " (copy)",
+      status: "draft",
+      isFeatured: false,
+    });
+  const filter = { _id: id, updatedAt: current.updatedAt };
+  if (action === "purge") {
+    const result = await Place.deleteOne({ ...filter, deletedAt: { $ne: null } });
+    if (!result.deletedCount) throw new Problem("Reload and try again", 409);
+    await Place.updateMany(
+      { "nearbyAttractions.slug": current.slug },
+      { $unset: { "nearbyAttractions.$[row].slug": "" } },
+      { arrayFilters: [{ "row.slug": current.slug }] },
+    );
+    await cleanup(current).catch(() => console.warn("Place media cleanup pending"));
+    return { removed: true };
+  }
+  const fields =
+    action === "delete"
+      ? { deletedAt: new Date() }
+      : action === "restore"
+        ? { deletedAt: null, status: "draft" }
+        : action === "publish"
+          ? { status: "published" }
+          : action === "unpublish"
+            ? { status: "unpublished" }
+            : clean(raw);
+  check({ ...current, ...fields } as Destination);
+  const updated = await Place.findOneAndUpdate(
+    filter,
+    { $set: { ...fields, updatedBy: await requireAdmin() } },
+    { returnDocument: "after", runValidators: true },
+  );
+  if (!updated) throw new Problem("Destination changed. Reload and retry.", 409);
+  return updated;
+}

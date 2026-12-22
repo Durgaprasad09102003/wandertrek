@@ -1,20 +1,16 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import OTP from "@/models/OTP";
-import { generateOTP, hashOTP } from "@/lib/otp";
-import { sendOTPEmail } from "@/lib/mailer";
+import { generateOTP, hashOTP } from "@/lib/auth/otp";
+import { sendOTPEmail } from "@/lib/auth/registration-mail";
 
 export async function POST(req: NextRequest) {
   try {
     const { email } = await req.json();
 
     if (typeof email !== "string") {
-      return NextResponse.json(
-        { message: "Invalid email" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Invalid email" }, { status: 400 });
     }
 
     const normalizedEmail = email.toLowerCase().trim();
@@ -27,10 +23,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.json(
-        { message: "Unable to resend OTP" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Unable to resend OTP" }, { status: 400 });
     }
 
     const otp = generateOTP();
@@ -55,9 +48,6 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error(error);
 
-    return NextResponse.json(
-      { message: "Could not resend OTP" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Could not resend OTP" }, { status: 500 });
   }
 }

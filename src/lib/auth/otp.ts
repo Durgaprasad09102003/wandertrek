@@ -1,4 +1,3 @@
-
 import crypto from "crypto";
 
 export function generateOTP() {
@@ -6,8 +5,5 @@ export function generateOTP() {
 }
 
 export function hashOTP(otp: string) {
-  return crypto
-    .createHash("sha256")
-    .update(otp)
-    .digest("hex");
+  return crypto.createHash("sha256").update(otp).digest("hex");
 }

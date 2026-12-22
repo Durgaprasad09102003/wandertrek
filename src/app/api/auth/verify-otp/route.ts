@@ -1,25 +1,17 @@
-
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
+
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import OTP from "@/models/OTP";
-import { hashOTP } from "@/lib/otp";
-import { createToken } from "@/lib/jwt";
+import { hashOTP } from "@/lib/auth/otp";
+import { startLogin } from "@/lib/auth/session";
 
 export async function POST(req: NextRequest) {
   try {
     const { email, otp } = await req.json();
 
-    if (
-      typeof email !== "string" ||
-      typeof otp !== "string" ||
-      !/^\d{6}$/.test(otp)
-    ) {
-      return NextResponse.json(
-        { message: "Invalid OTP details" },
-        { status: 400 }
-      );
+    if (typeof email !== "string" || typeof otp !== "string" || !/^\d{6}$/.test(otp)) {
+      return NextResponse.json({ message: "Invalid OTP details" }, { status: 400 });
     }
 
     const normalizedEmail = email.toLowerCase().trim();
@@ -33,23 +25,17 @@ export async function POST(req: NextRequest) {
     }).sort({ createdAt: -1 });
 
     if (!otpRecord || otpRecord.otpHash !== hashOTP(otp)) {
-      return NextResponse.json(
-        { message: "Invalid or expired OTP" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Invalid or expired OTP" }, { status: 400 });
     }
 
     const user = await User.findOneAndUpdate(
-      { email: normalizedEmail },
-      { isVerified: true },
-      { new: true }
+      { email: normalizedEmail, role: { $ne: "admin" }, isVerified: false },
+      { isVerified: true, emailVerifiedAt: new Date(), role: "user" },
+      { new: true },
     );
 
     if (!user) {
-      return NextResponse.json(
-        { message: "User not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "User not found" }, { status: 404 });
     }
 
     await OTP.deleteMany({
@@ -57,18 +43,7 @@ export async function POST(req: NextRequest) {
       purpose: "register",
     });
 
-    const token = createToken(user._id.toString());
-
-    const cookieStore = await cookies();
-
-    cookieStore.set("authToken", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-
+    await startLogin(String(user._id), "registration");
     return NextResponse.json({
       message: "Email verified successfully",
       success: true,
@@ -76,9 +51,6 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("OTP verification error:", error);
 
-    return NextResponse.json(
-      { message: "OTP verification failed" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "OTP verification failed" }, { status: 500 });
   }
 }

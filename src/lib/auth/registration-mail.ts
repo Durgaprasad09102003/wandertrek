@@ -1,4 +1,3 @@
-
 import nodemailer from "nodemailer";
 
 const transporter = nodemailer.createTransport({
@@ -9,10 +8,7 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-export async function sendOTPEmail(
-  email: string,
-  otp: string
-) {
+export async function sendOTPEmail(email: string, otp: string) {
   await transporter.sendMail({
     from: `"Next Auth" <${process.env.EMAIL_USER}>`,
     to: email,
