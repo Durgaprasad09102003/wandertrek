@@ -2,8 +2,6 @@
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  choices,
-  flat,
   groups,
   steps,
   rows,
@@ -12,7 +10,8 @@ import {
   type Group,
   type Row,
 } from "@/features/places/fields";
-import { clean, validateField } from "@/features/places/validate";
+import DestinationFields from "./DestinationFields";
+import { clean } from "@/features/places/validate";
 import Photo from "@/features/places/Photo";
 import Guide from "@/features/places/Guide";
 import Suggestions from "./Suggestions";
@@ -105,123 +104,9 @@ export default function Editor({
       wait(false);
     }
   }
-  function render(g: Group) {
-    const root = flat.includes(g.key),
-      existing = rows(data, g.key);
-    const items: Row[] = root
-      ? [data as Row]
-      : g.fixed
-        ? g.fixed.map((name) => existing.find((x) => x.name === name) || { name })
-        : g.repeat
-          ? existing
-          : [existing[0] || {}];
-    const replace = (list: Row[]) => update({ [g.key]: list });
-    return (
-      <section key={g.key} className="panel grid gap-4">
-        <h2>{g.label}</h2>
-        {g.key === "story" && (
-          <p className="muted">Start lines with # for headings or - for lists. Wrap bold text in **.</p>
-        )}
-        {items.map((row, i) => {
-          function patch(change: Form) {
-            if (root) return update(change);
-            const next = { ...row, ...change } as Row;
-            if (g.repeat) replace(items.map((x, j) => (i === j ? next : x)));
-            else update({ [g.key]: next });
-          }
-          function move(n: number) {
-            const list = [...items];
-            list.splice(i, 1);
-            list.splice(i + n, 0, row);
-            replace(list);
-          }
-          const media = ["coverImage", "gallery"].includes(g.key);
-          const id = g.key === "youtubeVideos" && videoId(row.url);
-          return (
-            <div key={i} className={g.repeat ? "border-t rule pt-4" : ""}>
-              {g.fixed && <h3 className="mb-2">{row.name}</h3>}
-              {media && <ImageField name={String(data.name || "")} row={row} update={patch} />}
-              <div className="grid gap-4 sm:grid-cols-2">
-                {g.fields.map((f) => {
-                  if (
-                    (g.fixed && f.key === "name") ||
-                    (media && ["url", "placeRef", "photoIndex"].includes(f.key))
-                  )
-                    return null;
-                  const value = row[f.key] ?? "";
-                  const error = validateField(f, String(value));
-                  const props = {
-                    value,
-                    onChange: (
-                      e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
-                    ) => patch({ [f.key]: e.target.value }),
-                  };
-                  return (
-                    <label key={f.key} className={f.type === "long" ? "sm:col-span-2" : ""}>
-                      {f.type === "flag" ? (
-                        <input
-                          type="checkbox"
-                          className="mr-2"
-                          checked={!!value}
-                          onChange={(e) => patch({ [f.key]: e.target.checked })}
-                        />
-                      ) : null}
-                      {f.label}
-                      {root && f.key === "name" ? " *" : ""}
-                      {f.type === "list" ? " (comma separated)" : ""}
-                      {f.type === "flag" ? null : choices[f.type] ? (
-                        <select {...props}>
-                          <option value="">Not specified</option>
-                          {choices[f.type].map((x) => (
-                            <option key={x}>{x}</option>
-                          ))}
-                        </select>
-                      ) : f.type === "long" ? (
-                        <textarea rows={4} {...props} />
-                      ) : (
-                        <input
-                          {...props}
-                          type={f.type === "date" ? "date" : f.type === "number" ? "number" : "text"}
-                        />
-                      )}
-                      {error && <span className="error block">{error}</span>}
-                    </label>
-                  );
-                })}
-              </div>
-              {id && (
-                <iframe
-                  className="mt-3 aspect-video w-full max-w-sm"
-                  title="Video preview"
-                  src={"https://www.youtube-nocookie.com/embed/" + id}
-                  loading="lazy"
-                />
-              )}
-              {g.repeat && !g.fixed && (
-                <div className="mt-3 flex gap-3">
-                  <button className="pill" disabled={!i} onClick={() => move(-1)}>
-                    Up
-                  </button>
-                  <button className="pill" disabled={i === items.length - 1} onClick={() => move(1)}>
-                    Down
-                  </button>
-                  <button className="pill" onClick={() => replace(items.filter((_, j) => j !== i))}>
-                    Remove
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-        {g.repeat && !g.fixed && (
-          <button className="pill justify-self-start" onClick={() => replace([...items, {}])}>
-            + Add entry
-          </button>
-        )}
-      </section>
-    );
+  function render(group: Group) {
+    return <DestinationFields key={group.key} group={group} data={data} update={update} />;
   }
-
   function simple(key: string, keys: string[]) {
     const group = groups.find((g) => g.key === key)!;
     return render({ ...group, fields: group.fields.filter((f) => keys.includes(f.key)) });
@@ -263,9 +148,11 @@ export default function Editor({
     }
   }
   return (
-    <main className="wrap pb-20">
+    <main className="wrap destination-editor pb-8">
       <div className="my-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">{initial ? "Edit " + initial.name : "New destination"}</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">
+          {initial ? "Edit " + initial.name : "New destination"}
+        </h1>
         <button
           className="pill"
           onClick={() => {
@@ -416,7 +303,7 @@ export default function Editor({
         {groups.filter((g) => g.step === step).map(render)}
         {step === 20 && review()}
       </fieldset>
-      <div className="sticky bottom-0 z-40 mt-5 border-t rule bg-[var(--paper)] p-3">
+      <div className="editor-toolbar">
         {notice && (
           <p
             role="status"
@@ -425,37 +312,49 @@ export default function Editor({
             {notice}
           </p>
         )}
-        <fieldset disabled={saving} className="flex flex-wrap items-center gap-2">
+        <fieldset disabled={saving} className="editor-buttons">
           {step > 0 && (
             <>
               <button className="pill" disabled={step === 1} onClick={() => jump(step - 1)}>
                 Previous
               </button>
-              <button className="pill mr-auto" disabled={step === 20} onClick={() => jump(step + 1)}>
+              <button
+                className="pill mr-auto"
+                hidden={step === 20}
+                disabled={step === 20}
+                onClick={() => jump(step + 1)}
+              >
                 Next
               </button>
             </>
           )}
-          <button className="pill" onClick={() => jump(20)}>
-            Preview
+          <button className="pill" onClick={() => jump(step === 20 ? 0 : 20)}>
+            {step === 20 ? "Back to form" : "Preview"}
           </button>
           {initial && (
-            <button className="pill" onClick={() => save(initial.status)}>
+            <button
+              className={initial.status === "published" ? "pill primary" : "pill"}
+              onClick={() => save(initial.status)}
+            >
               Save changes
             </button>
           )}
-          <button
-            className="pill"
-            onClick={() => {
-              if (initial?.status !== "published" || confirm("Remove this guide from public view?"))
-                save("draft");
-            }}
-          >
-            Save as draft
-          </button>
-          <button className="pill primary" onClick={() => save("published")}>
-            Publish
-          </button>
+          {initial?.status !== "draft" && (
+            <button
+              className="pill"
+              onClick={() => {
+                if (initial?.status !== "published" || confirm("Remove this guide from public view?"))
+                  save("draft");
+              }}
+            >
+              {initial?.status === "published" ? "Move to draft" : "Save as draft"}
+            </button>
+          )}
+          {initial?.status !== "published" && (
+            <button className="pill primary" onClick={() => save("published")}>
+              Publish
+            </button>
+          )}
         </fieldset>
       </div>
     </main>

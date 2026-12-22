@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useResults, Pagination, type Results } from "@/features/places/Browse";
+import { useResults, type Results } from "@/features/places/useResults";
+import Pagination from "@/features/places/Pagination";
+import DestinationActions from "./DestinationActions";
 import { categories as builtins, sorts } from "@/features/places/fields";
 import Photo from "@/features/places/Photo";
 import { api } from "./client";
@@ -72,13 +74,21 @@ export default function Management({ initial, categories }: { initial: Results; 
             <option key={s}>{s}</option>
           ))}
         </select>
-        <select aria-label="Category" onChange={(e) => change("category", e.target.value)}>
+        <select
+          aria-label="Category"
+          value={params.category || ""}
+          onChange={(e) => change("category", e.target.value)}
+        >
           <option value="">All categories</option>
           {categories.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
-        <select aria-label="Sort" onChange={(e) => change("sort", e.target.value)}>
+        <select
+          aria-label="Sort"
+          value={params.sort || "recent"}
+          onChange={(e) => change("sort", e.target.value)}
+        >
           {Object.entries(sorts).map(([k, l]) => (
             <option key={k} value={k}>
               {l}
@@ -92,8 +102,8 @@ export default function Management({ initial, categories }: { initial: Results; 
       <p role="status" className="my-4">
         {status || notice || (!data.total ? "No destinations here." : "")}
       </p>
-      <div className="panel overflow-auto !p-0">
-        <table className="w-full text-sm">
+      <div className="destination-list">
+        <table aria-label="Manage destinations" className="w-full text-sm">
           <thead>
             <tr>
               {[
@@ -119,71 +129,32 @@ export default function Management({ initial, categories }: { initial: Results; 
                     </td>
                   </tr>
                 );
-              const path = "/" + p._id,
-                edit = "/admin/places" + path + "/edit";
+
               return (
                 <tr key={p._id}>
-                  <td className="min-w-44">
-                    <div className="relative mb-2 h-16 w-24 overflow-hidden rounded-xl">
+                  <td className="destination-summary">
+                    <div className="relative mb-2 aspect-video w-full overflow-hidden rounded-xl">
                       <Photo photo={p.coverImage} alt={p.name} />
                     </div>
                     <strong>{p.name}</strong>
                     <br />
                     {p.placeId}
                   </td>
-                  <td>{[p.location?.state, p.location?.country].filter(Boolean).join(", ")}</td>
-                  <td>{p.categories?.join(", ")}</td>
-                  <td>
+                  <td data-label="Location">
+                    {[p.location?.state, p.location?.country].filter(Boolean).join(", ")}
+                  </td>
+                  <td data-label="Categories">{p.categories?.join(", ")}</td>
+                  <td data-label="Status">
                     {p.deletedAt ? "Trash" : p.status}
                     {p.isFeatured ? " ★" : ""}
                   </td>
-                  <td className="whitespace-nowrap">
+                  <td data-label="Created / updated">
                     {p.createdAt?.slice(0, 10)}
                     <br />
                     {p.updatedAt?.slice(0, 10)}
                   </td>
                   <td>
-                    <fieldset disabled={busy} className="flex min-w-56 flex-wrap gap-3 font-semibold">
-                      {p.deletedAt ? (
-                        <button onClick={() => perform(path + "/restore", "PATCH")}>
-                          Restore draft
-                        </button>
-                      ) : (
-                        <>
-                          {p.status === "published" && <Link href={"/places/" + p.slug}>View</Link>}
-                          <Link href={edit}>Edit</Link>
-                          <Link href={edit + "?preview=1"}>Preview</Link>
-                          <button onClick={() => perform(path + "/duplicate", "POST")}>Duplicate</button>
-                          <button
-                            className="accent"
-                            onClick={() =>
-                              p.status !== "published"
-                                ? perform(path + "/publish", "PATCH")
-                                : confirm("Unpublish " + p.name + "?") &&
-                                  perform(path + "/unpublish", "PATCH")
-                            }
-                          >
-                            {p.status === "published" ? "Unpublish" : "Publish"}
-                          </button>
-                          <button onClick={() => perform(path, "PATCH", { isFeatured: !p.isFeatured })}>
-                            {p.isFeatured ? "Unfeature" : "Feature"}
-                          </button>
-                        </>
-                      )}
-                      <button
-                        className="text-rose-500"
-                        onClick={() =>
-                          confirm(
-                            (p.deletedAt ? "Permanently delete " : "Move to trash: ") +
-                              p.name +
-                              "? It will no longer be publicly available." +
-                              (p.deletedAt ? " This cannot be undone." : ""),
-                          ) && perform(path + (p.deletedAt ? "?permanent=true" : ""), "DELETE")
-                        }
-                      >
-                        {p.deletedAt ? "Delete permanently" : "Delete"}
-                      </button>
-                    </fieldset>
+                    <DestinationActions place={p} busy={busy} perform={perform} />
                   </td>
                 </tr>
               );

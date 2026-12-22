@@ -1,3 +1,33 @@
+async function checkWidths(page, label, controls) {
+  for (const [width, height] of [
+    [320, 640],
+    [390, 844],
+    [768, 1024],
+    [844, 390],
+    [1024, 768],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const problem = await page.evaluate(async (selector) => {
+      await document.fonts.ready;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (document.documentElement.scrollWidth > innerWidth + 1)
+        return "page overflow " + document.documentElement.scrollWidth;
+      const elements = [...document.querySelectorAll(selector)].filter(
+        (el) => el.getClientRects().length,
+      );
+      if (!elements.length) return "no controls";
+      for (const el of elements) {
+        const bounds = el.getBoundingClientRect();
+        if (bounds.left < -1 || bounds.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 2)
+          return "clipped control " + el.textContent?.slice(0, 40);
+      }
+      return "";
+    }, controls);
+    if (problem) throw Error(label + " at " + width + "px: " + problem);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+}
 import { chromium } from "playwright-core";
 export async function checkBrowser(base, username, password) {
   const browser = await chromium.launch({
@@ -92,9 +122,11 @@ export async function checkBrowser(base, username, password) {
     if (!(await add.isDisabled()) || tracked !== 1) throw Error("Duplicate gallery or tracking error");
     await verifyPhoto("figure img");
     await page.getByRole("checkbox", { name: /Find YouTube/ }).waitFor();
+    await checkWidths(page, "Quick entry", ".editor-buttons button");
     await page.getByRole("button", { name: "Advanced", exact: true }).click();
     await page.getByText("Next", { exact: true }).click();
     await page.getByLabel("Latitude", { exact: true }).waitFor();
+    await checkWidths(page, "Advanced editor", ".editor-buttons button");
     await page.getByRole("button", { name: "Quick entry" }).click();
     await page.getByRole("button", { name: "Mountains", exact: true }).click();
     await page.getByLabel("Country", { exact: true }).fill("Example");
@@ -116,8 +148,10 @@ export async function checkBrowser(base, username, password) {
     await page.getByLabel("Search destinations").fill("browser");
     await page.getByText("1 place", { exact: true }).waitFor();
     await verifyPhoto("article img[src*=wikimedia]");
+    await checkWidths(page, "Explorer", "#results article a");
     await page.getByRole("link", { name: "Explore Browser destination" }).click();
     await verifyPhoto("#overview img");
+    await checkWidths(page, "Guide", "#overview a");
     await verifyPhoto("img[src*=unsplash]");
     await page.getByRole("heading", { name: "Browser destination" }).waitFor();
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
@@ -126,6 +160,12 @@ export async function checkBrowser(base, username, password) {
     await page.getByLabel("Name *", { exact: true }).fill("Updated destination");
     await page.getByRole("button", { name: "Save changes" }).click();
     await page.getByText(/Saved .*published/).waitFor();
+    await page.goto(base + "/places");
+    await page.getByRole("link", { name: "Edit Updated destination" }).waitFor();
+    await page.goto(base + "/admin/places");
+    await page.locator(".destination-actions").first().waitFor();
+    await checkWidths(page, "Admin list", ".destination-actions button, .destination-actions a");
+    console.log("Explorer, guide, both editors and admin list fit six viewport sizes");
     await page.goto(base + "/places");
     await page.getByRole("link", { name: "Edit Updated destination" }).waitFor();
     page.once("dialog", (dialog) => dialog.accept());

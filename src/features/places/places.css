@@ -76,7 +76,6 @@
   color: var(--ink);
   font-size: 0.875rem;
   font-weight: 600;
-  transition: all 0.2s;
 }
 .explorer .primary,
 .explorer .pill:hover,
@@ -170,4 +169,185 @@
   --accent: #087855;
   background: #f4f7f3;
   color-scheme: light;
+}
+
+.explorer .pill {
+  min-height: 44px;
+  max-width: 100%;
+  text-align: center;
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    border-color 0.18s;
+}
+.explorer .pill[hidden] {
+  display: none;
+}
+.explorer :is(h1, h2, h3, .prose-block, .destination-editor) {
+  overflow-wrap: anywhere;
+}
+.explorer :is(fieldset, .grid > *, label) {
+  min-width: 0;
+}
+.explorer .rail > * {
+  flex-shrink: 0;
+}
+.explorer .destination-list {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.destination-list table {
+  table-layout: fixed;
+}
+.destination-list th:last-child {
+  width: 25%;
+}
+.destination-list td {
+  overflow-wrap: anywhere;
+}
+.destination-list .destination-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.destination-actions :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+}
+.destination-actions :is(button, a):hover {
+  text-decoration: underline;
+}
+.explorer .editor-toolbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+  margin-top: 20px;
+  padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+  border: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -6px 20px #052c2410;
+}
+.editor-toolbar [role="status"] {
+  margin-bottom: 8px;
+}
+.editor-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@media (max-width: 1023px) {
+  .explorer .destination-list {
+    border: none;
+    overflow: visible;
+    background: transparent;
+  }
+  .destination-list table {
+    display: block;
+  }
+  .destination-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .destination-list tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    gap: 16px;
+  }
+  .destination-list tr {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    padding: 16px;
+  }
+  .explorer .destination-list td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .destination-list .destination-summary strong {
+    font-size: 1.15rem;
+  }
+  .explorer .destination-list [data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .destination-list [data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .destination-list td:last-child {
+    margin-top: auto;
+  }
+  .destination-list .destination-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding-top: 6px;
+  }
+  .destination-actions :is(button, a) {
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 4px;
+  }
+  .destination-actions :last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .editor-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr));
+  }
+  .explorer .editor-buttons .pill {
+    padding: 6px 8px;
+    margin: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 640px) {
+  .explorer :is(input:not([type="checkbox"]), select, textarea) {
+    font-size: 16px;
+  }
+  .explorer .editor-toolbar {
+    padding-inline: 8px;
+    margin-inline: -2vw;
+  }
+  .editor-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .editor-buttons .pill:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .explorer .destination-editor .panel .panel {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+}
+@media (max-height: 580px) {
+  .explorer .editor-toolbar {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explorer .pill,
+  .explorer img {
+    transition: none;
+  }
 }

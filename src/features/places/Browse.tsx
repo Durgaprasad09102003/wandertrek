@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Search,
   SlidersHorizontal,
@@ -13,57 +13,12 @@ import {
   PawPrint,
   Compass,
 } from "lucide-react";
-import { choices, sorts, type Destination } from "./fields";
+import { choices, sorts } from "./fields";
 import PlaceActions from "./PlaceActions";
 import { useRouter } from "next/navigation";
 import Card from "./Card";
-export type Results = { items: Destination[]; total: number; page: number; limit: number };
-export function Pagination({ data, onPage }: { data: Results; onPage: (p: number) => void }) {
-  const pages = Math.ceil(data.total / data.limit);
-  return pages > 1 ? (
-    <div className="my-8 flex items-center justify-center gap-4">
-      <button className="pill" disabled={data.page <= 1} onClick={() => onPage(data.page - 1)}>
-        Previous
-      </button>
-      {data.page} / {pages}
-      <button className="pill" disabled={data.page >= pages} onClick={() => onPage(data.page + 1)}>
-        Next
-      </button>
-    </div>
-  ) : null;
-}
-export function useResults(initial: Results, base: string) {
-  const [data, setData] = useState(initial),
-    [params, setParams] = useState<Record<string, string>>({}),
-    [status, setStatus] = useState("");
-  const query = new URLSearchParams(params).toString();
-  useEffect(() => {
-    if (!query) return;
-    const c = new AbortController();
-    const id = setTimeout(async () => {
-      setStatus("Loading…");
-      try {
-        const r = await fetch(base + "?" + query, { signal: c.signal });
-        if (!r.ok) throw Error();
-        const json = await r.json();
-        if (!c.signal.aborted) {
-          setData(json);
-          setStatus("");
-        }
-      } catch {
-        if (!c.signal.aborted) setStatus("Unable to load places. Try again.");
-      }
-    }, 300);
-    return () => {
-      clearTimeout(id);
-      c.abort();
-    };
-  }, [query, base]);
-  function change(key: string, value: string) {
-    setParams((old) => ({ ...old, page: "1", [key]: value }));
-  }
-  return { data, params, change, setParams, status };
-}
+import Pagination from "./Pagination";
+import { useResults, type Results } from "./useResults";
 const advancedFilters: Record<string, string> = {
   continent: "Continent",
   country: "Country",
@@ -116,7 +71,7 @@ export default function Browse({
   return (
     <>
       <section
-        className="bg-cover bg-center px-5 py-20 text-center text-white md:py-28"
+        className="bg-cover bg-center px-4 py-12 sm:px-5 sm:py-20 text-center text-white md:py-28"
         style={{
           backgroundImage: "linear-gradient(#02161066,#021610c9),url('/images/travel-hero.jpg')",
         }}
@@ -124,12 +79,14 @@ export default function Browse({
         <p className="mb-4 text-sm font-semibold tracking-[.25em] uppercase">
           Travista · {initial.total} {initial.total === 1 ? "destination" : "destinations"}
         </p>
-        <h1 className="text-4xl font-bold tracking-tight md:text-6xl">Discover Your Next Adventure</h1>
+        <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl md:text-6xl">
+          Discover Your Next Adventure
+        </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-white/85">
           Find places to visit, compare trip costs and plan your route.
         </p>
         <form
-          className="mx-auto mt-9 flex max-w-2xl items-center gap-2 rounded-3xl bg-[var(--paper)] p-2 pl-5 text-[var(--ink)] shadow-xl"
+          className="mx-auto mt-6 grid grid-cols-[auto_minmax(0,1fr)] sm:flex max-w-2xl items-center gap-2 rounded-3xl bg-[var(--paper)] p-2 pl-5 text-[var(--ink)] shadow-xl"
           onSubmit={(e) => {
             e.preventDefault();
             if (track && params.q?.trim())
@@ -144,12 +101,12 @@ export default function Browse({
           <Search />
           <input
             aria-label="Search destinations"
-            className="!border-0"
-            placeholder="Place, region, activity or attraction"
+            className="!border-0 !px-1"
+            placeholder="Search places or activities"
             value={params.q || ""}
             onChange={(e) => change("q", e.target.value)}
           />
-          <button className="pill primary">Explore</button>
+          <button className="pill primary col-span-2 max-sm:mr-3">Explore</button>
         </form>
       </section>
       <section id="results" className="wrap py-10">
@@ -233,7 +190,7 @@ export default function Browse({
           </p>
         )}
         <p role="status">{status || (!data.total ? "No places found. Try a wider search." : "")}</p>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {data.items.map((p) => (
             <Card key={p.slug} place={p}>
               {admin && (
