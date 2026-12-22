@@ -1,20 +1,47 @@
 
-import jwt from "jsonwebtoken";
+import jwt, { JwtPayload } from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_SECRET;
+function getJWTSecret(): string {
+  const secret = process.env.JWT_SECRET;
 
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET is missing");
+  if (!secret) {
+    throw new Error("JWT_SECRET is missing");
+  }
+
+  return secret;
 }
 
-export function createToken(userId: string) {
+export function createToken(userId: string): string {
   return jwt.sign(
     { userId },
-    JWT_SECRET,
-    { expiresIn: "7d" }
+    getJWTSecret(),
+    {
+      expiresIn: "7d",
+      algorithm: "HS256",
+    }
   );
 }
 
-export function verifyToken(token: string) {
-  return jwt.verify(token, JWT_SECRET);
+export function verifyToken(
+  token: string
+): (JwtPayload & { userId: string }) | null {
+  try {
+    const decoded = jwt.verify(token, getJWTSecret(), {
+      algorithms: ["HS256"],
+    });
+
+    if (
+      typeof decoded === "string" ||
+      typeof decoded.userId !== "string"
+    ) {
+      return null;
+    }
+
+    return {
+      ...decoded,
+      userId: decoded.userId,
+    };
+  } catch {
+    return null;
+  }
 }

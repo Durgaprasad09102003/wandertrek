@@ -10,8 +10,6 @@ import {
   Globe2,
   Camera,
   Backpack,
-  Instagram,
-  Youtube,
   Menu,
   Tent,
 } from "lucide-react";
