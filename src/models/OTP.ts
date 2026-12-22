@@ -1,5 +1,4 @@
-
-import mongoose, { Schema, models, model } from "mongoose";
+import { Schema, models, model } from "mongoose";
 
 const OTPSchema = new Schema(
   {
@@ -26,10 +25,9 @@ const OTPSchema = new Schema(
       required: true,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-const OTP =
-  models.OTP || model("OTP", OTPSchema);
+const OTP = models.OTP || model("OTP", OTPSchema);
 
 export default OTP;

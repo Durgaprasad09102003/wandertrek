@@ -1,29 +1,10 @@
-
-"use client";
-
-import { useState } from "react";
-
 export default function GoogleButton() {
-  const [loading, setLoading] = useState(false);
-
-  function handleGoogleLogin() {
-    setLoading(true);
-    window.location.assign("/api/auth/google");
-  }
-
   return (
-    <button
-      type="button"
-      onClick={handleGoogleLogin}
-      disabled={loading}
-      className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-300 bg-white py-3 font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
+    <a
+      href="/api/auth/google"
+      className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-300 bg-white py-3 font-medium text-gray-700 transition hover:bg-gray-50"
     >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 48 48"
-        width="21"
-        height="21"
-      >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="21" height="21">
         <path
           fill="#EA4335"
           d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
@@ -42,8 +23,7 @@ export default function GoogleButton() {
           d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
         />
       </svg>
-
-      {loading ? "Connecting to Google..." : "Continue with Google"}
-    </button>
+      Continue with Google
+    </a>
   );
 }

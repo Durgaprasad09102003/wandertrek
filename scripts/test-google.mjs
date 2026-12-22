@@ -17,8 +17,8 @@ const cb = base + "/api/auth/google/callback";
 const child = spawn(
   process.execPath,
   [
-    "--require",
-    "./scripts/tests/google-provider.cjs",
+    "--import",
+    "./scripts/tests/google-provider.mjs",
     "node_modules/next/dist/bin/next",
     "start",
     "-H",
@@ -115,7 +115,14 @@ try {
   }
   for (const code of ["expired", "admin", "blocked", "unverified", "wrong-state"]) {
     const { target, response } = await login(code, code === "wrong-state");
-    assert(target.startsWith("/login?error="));
+    const expected = {
+      expired: "google_exchange",
+      admin: "google_admin",
+      blocked: "google_inactive",
+      unverified: "google_identity",
+      "wrong-state": "google_state",
+    };
+    assert.equal(target, "/login?error=" + expected[code]);
     assert(!cookie(response, "authToken"));
   }
   const existing = await login("collision");

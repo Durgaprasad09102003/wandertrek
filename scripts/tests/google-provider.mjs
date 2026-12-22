@@ -1,7 +1,7 @@
 ﻿// Loaded only in the isolated test server, before the Next.js entry point.
-const nock = require("nock");
-const jwt = require("jsonwebtoken");
-const { generateKeyPairSync } = require("node:crypto");
+import nock from "nock";
+import jwt from "jsonwebtoken";
+import { generateKeyPairSync } from "node:crypto";
 if (
   process.env.GOOGLE_CLIENT_ID !== "test.apps.googleusercontent.com" ||
   !process.env.MONGODB_URI.startsWith("mongodb://127.0.0.1:")
@@ -36,5 +36,3 @@ nock("https://oauth2.googleapis.com")
     );
     return [200, { access_token: "fixture", token_type: "Bearer", id_token, expires_in: 3600 }];
   });
-
-

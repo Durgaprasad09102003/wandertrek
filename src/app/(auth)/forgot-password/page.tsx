@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -16,8 +15,6 @@ export default function ForgotPasswordPage() {
     setError("");
     setMessage("");
     setLoading(true);
-
-    
 
     try {
       const res = await fetch("/api/auth/forgot-password", {
@@ -37,9 +34,7 @@ export default function ForgotPasswordPage() {
       setMessage(data.message);
       setEmail("");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Request failed"
-      );
+      setError(err instanceof Error ? err.message : "Request failed");
     } finally {
       setLoading(false);
     }
@@ -47,20 +42,14 @@ export default function ForgotPasswordPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
-
       <div className="w-full max-w-md rounded-2xl border bg-white p-8 shadow-xl">
-
-        <h1 className="text-3xl font-bold text-gray-900">
-          Forgot Password?
-        </h1>
+        <h1 className="text-3xl font-bold text-gray-900">Forgot Password?</h1>
 
         <p className="mt-2 text-gray-500">
-          Enter your registered email address.
-          We'll send you a password reset link.
+          Enter your registered email address. We&apos;ll send you a password reset link.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-
           <input
             type="email"
             placeholder="Email address"
@@ -70,13 +59,9 @@ export default function ForgotPasswordPage() {
             required
           />
 
-          {error && (
-            <p className="text-sm text-red-600">{error}</p>
-          )}
+          {error && <p className="text-sm text-red-600">{error}</p>}
 
-          {message && (
-            <p className="text-sm text-green-600">{message}</p>
-          )}
+          {message && <p className="text-sm text-green-600">{message}</p>}
 
           <button
             type="submit"
@@ -85,19 +70,14 @@ export default function ForgotPasswordPage() {
           >
             {loading ? "Sending..." : "Send Reset Link"}
           </button>
-
         </form>
 
         <p className="mt-6 text-center text-sm text-gray-600">
           Remember your password?{" "}
-          <Link
-            href="/login"
-            className="font-semibold text-indigo-600"
-          >
+          <Link href="/login" className="font-semibold text-indigo-600">
             Back to Login
           </Link>
         </p>
-
       </div>
     </main>
   );
