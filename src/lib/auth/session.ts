@@ -69,7 +69,7 @@ export async function signOut() {
   jar.delete("loginChallenge");
 }
 export async function startLogin(id: string, method: string, confirmed = false) {
-  const user = await User.findById(id);
+  const user = await User.findById(id).select("+password");
   ensure(user?.isVerified && (user.accountStatus ?? "active") === "active", "Account unavailable", 403);
   const jar = await cookies();
   if (user.twoFactor && !confirmed) {
@@ -89,6 +89,15 @@ export async function startLogin(id: string, method: string, confirmed = false) 
   }
   const admin = user.role === "admin";
   ensure(!admin || method === "password", "Use your admin password.", 403);
+  jar.delete("googleSetup");
+  if (method === "google" && !user.password) {
+    const nonce = randomBytes(32).toString("hex");
+    await put(scope(id, digest(nonce), "google-setup"), user.googleId);
+    jar.delete("authToken");
+    jar.delete("loginChallenge");
+    jar.set("googleSetup", nonce, { ...cookieOptions, maxAge: 300 });
+    return "setup";
+  }
   const seconds = admin ? 14400 : 604800;
   const label = await device();
   const known = await Session.exists({ userId: id, device: label });

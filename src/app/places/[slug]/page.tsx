@@ -1,7 +1,7 @@
 import { account } from "@/lib/auth/session";
 import { localDate } from "@/features/settings/config";
 import TrackView from "@/components/settings/TrackView";
-import { isAdmin } from "@/lib/auth/access";
+import { isAdmin, requireMember } from "@/lib/auth/access";
 import PlaceActions from "@/features/places/PlaceActions";
 import { cache } from "react";
 import { notFound } from "next/navigation";
@@ -15,6 +15,7 @@ import type { Row } from "@/features/places/fields";
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
 const load = cache(async (slug: string) => {
+  await requireMember();
   const p = await published(slug);
   if (!p) notFound();
   return p;

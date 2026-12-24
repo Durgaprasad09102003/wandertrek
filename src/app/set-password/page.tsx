@@ -1,10 +1,10 @@
 "use client";
 
+import { password as passwordSchema } from "@/features/settings/schema";
 import { useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 function SetPasswordForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const token = searchParams.get("token");
@@ -16,19 +16,17 @@ function SetPasswordForm() {
 
   const isResetFlow = Boolean(token);
 
+  const result = passwordSchema.safeParse(password);
+  const passwordError = password && !result.success
+    ? result.error.issues.map((issue) => issue.message).join(" ")
+    : "";
+  const mismatch = confirmPassword.length > 0 && password !== confirmPassword;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage("");
 
-    if (password.length < 8) {
-      setMessage("Password must contain at least 8 characters.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setMessage("Passwords do not match.");
-      return;
-    }
+    if (!result.success || password !== confirmPassword) return;
 
     try {
       setLoading(true);
@@ -52,13 +50,9 @@ function SetPasswordForm() {
         return;
       }
 
-      if (isResetFlow) {
-        router.push("/login?reset=success");
-      } else {
-        router.push("/login?reset=success");
-      }
-
-      router.refresh();
+      window.location.replace(
+        isResetFlow ? "/login?reset=success" : "/dashboard",
+      );
     } catch (error) {
       console.error(error);
       setMessage("Something went wrong. Please try again.");
@@ -77,15 +71,19 @@ function SetPasswordForm() {
         <p className="mt-2 text-sm text-gray-400">
           {isResetFlow
             ? "Enter your new password below."
-            : "Your Google account is connected. Create a password so you can also log in using your email and password."}
+            : "Create a password to finish Google sign-up and open your dashboard."}
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+        <form onChange={() => setMessage("")} onSubmit={handleSubmit} className="mt-8 space-y-5">
           <div>
-            <label className="mb-2 block text-sm text-gray-300">New Password</label>
+            <label htmlFor="password" className="mb-2 block text-sm text-gray-300">New Password</label>
 
             <input
               type="password"
+              id="password"
+              autoComplete="new-password"
+              aria-describedby="password-help"
+              aria-invalid={Boolean(passwordError)}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter new password"
@@ -93,13 +91,23 @@ function SetPasswordForm() {
               required
               className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none focus:border-blue-500"
             />
+            <div id="password-help" className="mt-2 space-y-1 text-sm text-gray-300">
+              <p>Use at least 8 characters and at most 72 UTF-8 bytes. Some characters, like emoji, use multiple bytes.</p>
+              <p>Avoid common passwords and repeating a single character.</p>
+              <p aria-live="polite" className="text-red-400">{passwordError}</p>
+              {result.success && <p className="text-emerald-400">Password meets all requirements.</p>}
+            </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm text-gray-300">Confirm Password</label>
+            <label htmlFor="confirmPassword" className="mb-2 block text-sm text-gray-300">Confirm Password</label>
 
             <input
               type="password"
+              id="confirmPassword"
+              autoComplete="new-password"
+              aria-describedby="confirmPassword-help"
+              aria-invalid={mismatch}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Confirm your password"
@@ -107,13 +115,16 @@ function SetPasswordForm() {
               required
               className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none focus:border-blue-500"
             />
+            <p id="confirmPassword-help" aria-live="polite" className="mt-2 text-sm text-red-400">
+              {mismatch && "Passwords do not match."}
+            </p>
           </div>
 
           {message && <p className="text-sm text-red-400">{message}</p>}
 
           <button
             type="submit"
-            disabled={loading || (isResetFlow && !token)}
+            disabled={loading || !result.success || password !== confirmPassword}
             className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
           >
             {loading ? "Saving..." : isResetFlow ? "Reset Password" : "Create Password"}

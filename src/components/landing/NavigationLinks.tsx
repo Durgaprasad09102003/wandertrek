@@ -16,7 +16,7 @@ export default function NavigationLinks({
   const section = landing ? "" : home;
   const links = [
     { href: home, label: "Home", icon: Home },
-    { href: "/places", label: "Travista", icon: Compass },
+    ...(signedIn ? [{ href: "/places", label: "Travista", icon: Compass }] : []),
     ...(admin ? [{ href: "/admin/places", label: "Manage destinations", icon: LayoutDashboard }] : []),
     ...(signedIn
       ? [

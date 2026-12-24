@@ -19,11 +19,11 @@ export const phone = z
 export const password = z
   .string()
   .min(8, "Use at least 8 characters.")
-  .max(128)
   .refine((v) => new TextEncoder().encode(v).length <= 72, "Use at most 72 UTF-8 bytes.")
+  .refine((v) => !/^([\s\S])\1+$/.test(v), "Use more than one distinct character.")
   .refine(
     (v) =>
-      !/^([\s\S])\1+$|^(password|qwerty|12345678|letmein|welcome|iloveyou|admin|abc123)[\d!@]*$/i.test(
+      !/^(password|qwerty|12345678|letmein|welcome|iloveyou|admin|abc123)[\d!@]*$/i.test(
         v,
       ),
     "Choose a less common password.",

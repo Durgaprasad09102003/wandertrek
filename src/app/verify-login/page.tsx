@@ -19,7 +19,9 @@ export default function Verify() {
             });
             const d = await r.json();
             if (!r.ok) throw Error(d.error);
-            location.replace(d.role === "admin" ? "/admin/places" : "/dashboard");
+            location.replace(
+              d.role === "setup" ? "/set-password" : d.role === "admin" ? "/admin/places" : "/dashboard",
+            );
           } catch (e) {
             set((e as Error).message);
             wait(false);

@@ -37,6 +37,7 @@ export async function finishGoogle(params: URLSearchParams) {
     if (!id) return "/login?error=link_google";
     stage = "google_session";
     const role = await startLogin(id, "google");
+    if (role === "setup") return "/set-password";
     return role === "challenge" ? "/verify-login" : "/dashboard";
   } catch (error) {
     const reason =

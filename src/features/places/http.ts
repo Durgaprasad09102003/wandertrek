@@ -1,6 +1,6 @@
 import { isDatabaseUnavailable, unavailableResponse } from "@/lib/database-errors";
 import { Problem } from "./validate";
-import { isAdmin } from "@/lib/auth/access";
+import { getCurrentUser, isAdmin } from "@/lib/auth/access";
 import connectDB from "@/lib/mongodb";
 const buckets = new Map<string, { count: number; until: number }>();
 export async function handle(req: Request, admin: boolean, run: () => Promise<unknown>, status = 200) {
@@ -18,6 +18,7 @@ export async function handle(req: Request, admin: boolean, run: () => Promise<un
     else if (++bucket.count > (admin ? 100 : 180)) throw new Problem("Try again in a minute", 429);
     if (Number(req.headers.get("content-length")) > 6 * 1024 * 1024)
       throw new Problem("Request too large", 413);
+    if (!admin && !(await getCurrentUser())) throw new Problem("Sign-in required", 401);
     if (admin) {
       if (!(await isAdmin())) throw new Problem("Admin sign-in required", 403);
       const origin = req.headers.get("origin");

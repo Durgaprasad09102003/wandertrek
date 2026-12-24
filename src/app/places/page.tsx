@@ -1,10 +1,11 @@
 import { account } from "@/lib/auth/session";
-import { isAdmin } from "@/lib/auth/access";
+import { isAdmin, requireMember } from "@/lib/auth/access";
 import Browse from "@/features/places/Browse";
 import { categoryList, search } from "@/features/places/query";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Travista · Explore places | WanderTrek" };
 export default async function Places() {
+  await requireMember();
   const user = (await account())?.user;
   const privacy = user?.privacyPreferences || {},
     travel = user?.travelPreferences || {};
