@@ -1,3 +1,4 @@
+import { account } from "@/lib/auth/session";
 import { after } from "next/server";
 import { z } from "zod";
 import { categories, modes } from "@/features/trekkit/geo";
@@ -264,6 +265,7 @@ async function provider(kind: string, q: string, mode: string, radius: number) {
   throw Error();
 }
 export async function GET(req: Request) {
+  if (!(await account())) return Response.json({}, { status: 401 });
   const params = new URL(req.url).searchParams,
     kind = z.enum(types).safeParse(params.get("kind")),
     q = params.get("q");

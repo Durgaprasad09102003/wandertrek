@@ -1,6 +1,8 @@
+import { account } from "@/lib/auth/session";
 import { sameSite, allowed } from "@/features/trekkit/store";
 import { z } from "zod";
 export async function POST(req: Request) {
+  if (!(await account())) return Response.json({}, { status: 401 });
   if (!sameSite(req) || !allowed(req, 10))
     return Response.json({}, { status: 403 });
   const host = process.env.LIBRETRANSLATE_API_URL;

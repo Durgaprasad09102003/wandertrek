@@ -1,5 +1,4 @@
 import { account } from "@/lib/auth/session";
-import connectDB from "@/lib/mongodb";
 import {
   Store,
   Counts,
@@ -17,22 +16,22 @@ const reply = (data: unknown, status = 200) =>
 export async function GET(req: Request) {
   if (!allowed(req)) return reply({ error: true }, 429);
   try {
-    await connectDB();
-    const a = await account(),
-      id = new URL(req.url).searchParams.get("id") || "";
+    const a = await account();
+    if (!a) return reply({ error: true }, 401);
+    const id = new URL(req.url).searchParams.get("id") || "";
     if (/^(?:[1-9]|1[0-9]|2[0-5])$/.test(id))
       await Counts.updateOne(
         { _id: "tool-" + id },
         { $inc: { count: 1 } },
         { upsert: true },
       );
-    const record = a ? await Store.findById("user:" + a.id) : null;
+    const record = await Store.findById("user:" + a.id);
     return reply({
-      owner: a?.id,
+      owner: a.id,
       revision: record?.revision || 0,
       config: await load("config"),
       reference: await load("reference"),
-      member: !!a,
+      member: true,
       ...(record ? JSON.parse(record.json) : {}),
     });
   } catch {

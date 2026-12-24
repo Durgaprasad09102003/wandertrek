@@ -1,11 +1,11 @@
+import { requireMember } from "@/lib/auth/access";
 import TrekKit from "@/features/trekkit/TrekKit";
 import { tools } from "@/features/trekkit/registry";
 import { notFound } from "next/navigation";
-export function generateStaticParams() {
-  return tools.map(({ slug }) => ({ slug }));
-}
+
 type Props = { params: Promise<{ slug: string }> };
 async function current({ params }: Props) {
+  await requireMember();
   const { slug } = await params;
   return tools.find((t) => t.slug === slug) ?? notFound();
 }

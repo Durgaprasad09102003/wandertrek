@@ -84,9 +84,12 @@ type State = {
   dark: boolean;
 };
 const initial: State = { library: {}, favorites: [], recent: [], dark: false };
-function read(): State {
+function read(owner: string): State {
   try {
-    return JSON.parse(localStorage.getItem("trekkit:v1") || "null") || initial;
+    return (
+      JSON.parse(localStorage.getItem("trekkit:ui:" + owner) || "null") ||
+      initial
+    );
   } catch {
     return initial;
   }
@@ -99,7 +102,7 @@ export default function TrekKit({ id }: { id: number }) {
     [filter, select] = useState("All"),
     [name, rename] = useState("Draft"),
     [status, notify] = useState(""),
-    [member, login] = useState(false),
+    [owner, identify] = useState(""),
     [online, connect] = useState(true);
   const [reference, refer] = useState<Kit["reference"]>();
   const [sync] = useState(() => new AccountSync());
@@ -119,37 +122,38 @@ export default function TrekKit({ id }: { id: number }) {
     network();
     window.addEventListener("online", network);
     window.addEventListener("offline", network);
-    if (
-      "serviceWorker" in navigator &&
-      window.isSecureContext &&
-      process.env.NODE_ENV === "production"
-    )
-      navigator.serviceWorker
-        .register("/trek-sw.js", { scope: "/tools" })
-        .catch(() => {});
-    const local = read();
+
     fetch("/api/trekkit?id=" + id, {
       cache: "no-store",
       signal: AbortSignal.timeout(11000),
     })
-      .then((r) => r.json())
+      .then((r) => {
+        if (r.status === 401) {
+          location.replace("/login");
+          return null;
+        }
+        return r.ok ? r.json() : null;
+      })
       .catch(() => null)
       .then((data) => {
         if (!live) return;
-        const current = data?.member
-          ? {
-              ...local,
-              library: data.library || {},
-              favorites: data.favorites || [],
-            }
-          : local;
+        if (!data?.member || !data.owner) {
+          notify("Unable to verify your account. Reload to try again.");
+          return;
+        }
+        const local = read(data.owner);
+        const current = {
+          ...initial,
+          dark: local.dark,
+          library: data.library || {},
+          favorites: data.favorites || [],
+        };
+        identify(data.owner);
         if (data?.reference?.plugs) refer(data.reference);
         sync.open(data?.owner || "", data?.revision || 0);
-        login(Boolean(data?.member));
+
         if (data?.config)
           configure(tools.map((t) => ({ ...t, ...data.config[t.id] })));
-        if (!data || data.error)
-          notify("Local mode · cloud storage unavailable");
         change({
           ...current,
           recent: id
@@ -168,21 +172,13 @@ export default function TrekKit({ id }: { id: number }) {
     if (!ready) return;
     try {
       localStorage.setItem(
-        "trekkit:v1",
-        JSON.stringify({
-          ...state,
-          ...(member ? { favorites: read().favorites } : {}),
-          library: Object.fromEntries(
-            Object.entries(member ? read().library : state.library).filter(
-              ([k]) => !/^2[45]:/.test(k),
-            ),
-          ),
-        }),
+        "trekkit:ui:" + owner,
+        JSON.stringify({ recent: state.recent, dark: state.dark }),
       );
     } catch {
       queueMicrotask(() => notify("Browser storage unavailable"));
     }
-    if (!member || !changed.current) return;
+    if (!owner || !changed.current) return;
     let sent = false;
     function flush() {
       if (sent) return;
@@ -204,11 +200,44 @@ export default function TrekKit({ id }: { id: number }) {
       window.removeEventListener("pagehide", flush);
       if (!mounted.current) void flush();
     };
-  }, [state, member, ready, sync]);
+  }, [state, owner, ready, sync]);
   function patch(p: Partial<State>) {
     changed.current = true;
     change((old) => ({ ...old, ...p }));
   }
+  useEffect(() => {
+    if (!owner) return;
+    async function verify() {
+      if (document.hidden) return;
+      try {
+        const r = await fetch("/api/trekkit/session", { cache: "no-store" });
+        if (r.status === 401) {
+          location.replace("/login");
+          return;
+        }
+        if (!r.ok || (await r.json()).owner !== owner) location.reload();
+      } catch {
+        location.reload();
+      }
+    }
+    function restore(e: PageTransitionEvent) {
+      if (e.persisted) location.reload();
+    }
+    window.addEventListener("pageshow", restore);
+    window.addEventListener("focus", verify);
+    document.addEventListener("visibilitychange", verify);
+    return () => {
+      window.removeEventListener("pageshow", restore);
+      window.removeEventListener("focus", verify);
+      document.removeEventListener("visibilitychange", verify);
+    };
+  }, [owner]);
+  if (!ready)
+    return (
+      <div className="tk">
+        <main role="status">{status || "Checking your account?"}</main>
+      </div>
+    );
   const active = catalog.find((t) => t.id === id),
     available = catalog
       .filter((t) => t.enabled)
@@ -248,7 +277,7 @@ export default function TrekKit({ id }: { id: number }) {
                 </div>
                 <small>
                   {t.category}
-                  {t.offline ? " · Offline capable" : ""}
+                  {t.offline ? " · Local calculations" : ""}
                 </small>
                 <h3>{t.name}</h3>
                 <p>{t.maintenance || t.description}</p>
@@ -315,11 +344,7 @@ export default function TrekKit({ id }: { id: number }) {
           <Backpack /> TrekKit
         </Link>
         <Link href="/dashboard">WanderTrek</Link>
-        {member ? (
-          <Link href="/settings">Settings</Link>
-        ) : (
-          <Link href="/login">Sign in</Link>
-        )}
+        <Link href="/settings">Settings</Link>
         <button
           aria-label="Toggle theme"
           onClick={() => change({ ...state, dark: !state.dark })}
@@ -333,7 +358,7 @@ export default function TrekKit({ id }: { id: number }) {
         {!active ? (
           <>
             <section className="tk-hero">
-              <b>{available.length} tools · Free for everyone</b>
+              <b>{available.length} tools · Free for members</b>
               <h1>TrekKit</h1>
               <h3>Smart Tools for Every Journey.</h3>
               <p>
@@ -389,8 +414,6 @@ export default function TrekKit({ id }: { id: number }) {
               matches,
             ) || <ResultEmpty />}
           </>
-        ) : !ready ? (
-          <div className="tk-panel animate-pulse">Opening tool…</div>
         ) : !active.enabled || active.maintenance ? (
           <p>{active.maintenance || "This tool is unavailable."}</p>
         ) : (
@@ -460,9 +483,7 @@ export default function TrekKit({ id }: { id: number }) {
                   >
                     Delete / reset
                   </button>
-                  <small>
-                    {member ? "Account autosave" : "Saved on this device"}
-                  </small>
+                  <small>Account autosave</small>
                 </div>
               )}
               <div id="tk-body">

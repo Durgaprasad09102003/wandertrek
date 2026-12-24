@@ -12,7 +12,28 @@ try {
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.setDefaultTimeout(16000);
+  for (const path of ["/tools", "/tools/temperature-converter"]) {
+    await p.goto(path);
+    await p.waitForURL("**/login");
+  }
+  await p.goto("/dashboard");
+  assert.equal(await p.locator('a[href="/tools"]').count(), 0);
+  console.log("PASS guest redirects and navigation");
+  if (!process.env.TREK_TEST_COOKIE)
+    throw Error(
+      "Run node scripts/trekkit-integration.mjs for the isolated test account",
+    );
+  await p
+    .context()
+    .addCookies([
+      {
+        name: "authToken",
+        value: process.env.TREK_TEST_COOKIE,
+        url: process.env.TEST_URL,
+      },
+    ]);
   await p.goto("/tools");
+  await p.locator("article a").first().waitFor();
   const links = await p
     .locator("article a")
     .evaluateAll((ns) =>
@@ -32,14 +53,24 @@ try {
       await p.getByLabel("Value", { exact: true }).fill("0");
       await p.getByText("32 Fahrenheit", { exact: true }).waitFor();
       await p.getByLabel("Value", { exact: true }).fill("-300");
-      await p.locator("#tk-body").getByText(/absolute zero/).waitFor();
+      await p
+        .locator("#tk-body")
+        .getByText(/absolute zero/)
+        .waitFor();
     }
     if (link.endsWith("packing-checklist")) {
       await p.getByLabel("Weather").selectOption("Rainy");
       await p.getByRole("button", { name: "Generate checklist" }).click();
-      await p.locator("#tk-body").getByText(/Raincoat/).waitFor();
+      await p
+        .locator("#tk-body")
+        .getByText(/Raincoat/)
+        .waitFor();
+      await p.getByText("Saved to account").waitFor();
       await p.reload();
-      await p.locator("#tk-body").getByText(/Raincoat/).waitFor();
+      await p
+        .locator("#tk-body")
+        .getByText(/Raincoat/)
+        .waitFor();
     }
     if (link.endsWith("pdf-qr-toolkit")) {
       await p.locator("textarea").fill("test");
@@ -89,13 +120,7 @@ try {
   }
   await p.goto("/tools/temperature-converter");
   await p.locator("#tk-body input").first().waitFor();
-  await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
-  await p.context().setOffline(true);
-  await p.reload();
-  await p.getByLabel("Value", { exact: true }).fill("100");
-  await p.getByText("212 Fahrenheit", { exact: true }).waitFor();
-  await p.context().setOffline(false);
-  console.log("PASS offline return");
+
   await p.goto("/tools");
   await p.getByLabel("Toggle theme").click();
   await p.locator(".tk.dark").waitFor();
@@ -103,6 +128,12 @@ try {
   await p.getByRole("heading", { name: "Search results" }).waitFor();
   assert.equal(await p.locator("article").count(), 1);
   console.log("PASS search and theme");
+  await p.request.post("/api/auth/logout");
+  await p.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await p.waitForURL("**/login");
+  await p.goto("/tools/temperature-converter");
+  await p.waitForURL("**/login");
+  console.log("PASS logout and direct link");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

@@ -97,6 +97,13 @@ try {
   assert.deepEqual((await read(a)).favorites, [5]);
   assert.equal((await read(b)).library, undefined);
   console.log("PASS ownership, permissions and saved data");
+  for (const path of ["", "/data?kind=rates&q=USD", "/session", "/translate"]) {
+    const r = await fetch(origin + "/api/trekkit" + path, {
+      method: path === "/translate" ? "POST" : "GET",
+    });
+    assert.equal(r.status, 401, path);
+  }
+  process.env.TREK_TEST_COOKIE = b.split("=")[1];
   if (process.env.TREK_LIVE)
     await Promise.all(
       [
@@ -113,6 +120,7 @@ try {
           origin +
             "/api/trekkit/data?" +
             new URLSearchParams({ kind, q, mode, radius: "500" }),
+          { headers: { cookie: b } },
         );
         console.log(kind, r.status);
       }),

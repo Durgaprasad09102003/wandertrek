@@ -37,14 +37,14 @@ export default function Help({ tool }: { tool: Tool }) {
         <p>
           {tool.id >= 24
             ? "This tool keeps input in the current page only."
-            : "Guests save plans in this browser. Clearing site data removes them. Sign in before starting to save plans to your account. Guest drafts stay separate."}
+            : "Plans are saved to your account. Wait for the saved message before leaving."}
         </p>
       </details>
       <details>
         <summary>Can I use this offline?</summary>
         <p>
           {tool.offline
-            ? "Open this tool online first. Core local features can work on a return visit if your browser keeps the cached files. Maps, online searches and account sync require a connection."
+            ? "Opening a tool requires an online sign-in check. Some calculations run on your device."
             : "Live results require a connection. Check the timestamp for any previously saved result."}
         </p>
       </details>
