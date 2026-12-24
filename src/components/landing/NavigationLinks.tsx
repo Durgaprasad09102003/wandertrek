@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Home, Compass, Settings, BookOpen, Info, LayoutDashboard, ChevronRight } from "lucide-react";
+import { Home, Backpack, Compass, Settings, BookOpen, Info, LayoutDashboard, ChevronRight } from "lucide-react";
 interface NavigationProps {
   signedIn: boolean;
   mobile?: boolean;
@@ -16,6 +16,8 @@ export default function NavigationLinks({
   const section = landing ? "" : home;
   const links = [
     { href: home, label: "Home", icon: Home },
+    { href: "/tools", label: "TrekKit", icon: Backpack },
+    ...(admin ? [{ href: "/admin/tools", label: "Manage TrekKit", icon: Settings }] : []),
     ...(signedIn ? [{ href: "/places", label: "Travista", icon: Compass }] : []),
     ...(admin ? [{ href: "/admin/places", label: "Manage destinations", icon: LayoutDashboard }] : []),
     ...(signedIn

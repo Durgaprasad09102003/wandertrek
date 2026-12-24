@@ -1,0 +1,267 @@
+.tk {
+  --paper: #fff;
+  --bg: #f4f7f6;
+  --ink: #132f29;
+  --muted: #526860;
+  --rule: #dce6e2;
+  --accent: #067857;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  padding-bottom: 64px;
+  overflow-wrap: anywhere;
+}
+.tk.dark {
+  color-scheme: dark;
+  --paper: #122822;
+  --bg: #091a16;
+  --ink: #f2fcf8;
+  --muted: #aeccbf;
+  --rule: #28443b;
+  --accent: #52dbac;
+}
+.tk main,
+.tk nav {
+  width: min(1180px, 93%);
+  margin: auto;
+}
+.tk nav,
+.tk-row,
+.tk-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tk nav {
+  padding: 18px 0;
+}
+.tk nav a:first-child,
+.tk-row span:first-child {
+  margin-right: auto;
+}
+.tk a,
+.tk button {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.tk button,
+.tk .tk-btn {
+  font-size: 14px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 9px 14px;
+  transition:
+    transform 0.18s,
+    border-color 0.18s;
+}
+.tk :is(button, a):hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+.tk button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tk .primary {
+  background: #076b50;
+  color: white;
+  border-color: transparent;
+}
+.tk h1,
+.tk h2,
+.tk h3,
+.tk strong {
+  font-weight: 720;
+  line-height: 1.19;
+  letter-spacing: -0.025em;
+}
+.tk h1 {
+  font-size: clamp(28px, 5vw, 52px);
+  margin: 12px 0;
+}
+.tk h2 {
+  font-size: 24px;
+  margin: 28px 0 15px;
+}
+.tk h3,
+.tk strong {
+  font-size: 19px;
+  display: block;
+  margin: 6px 0;
+}
+.tk p,
+.tk small,
+.tk label {
+  color: var(--muted);
+}
+.tk small {
+  font-size: 13px;
+}
+.tk label {
+  display: block;
+  font-weight: 550;
+  font-size: 14px;
+}
+.tk :is(input, select, textarea) {
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+  display: block;
+  padding: 12px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 5px;
+  background: var(--paper);
+}
+.tk input[type="checkbox"] {
+  display: inline;
+  width: auto;
+  margin: 6px;
+}
+.tk :focus-visible {
+  outline: 3px solid #eb9e2a;
+  outline-offset: 2px;
+}
+.tk-hero {
+  background:
+    linear-gradient(95deg, #032920fa, #06241bb0 53%, #07281e15),
+    url(/images/munnar.jpg) center 51% / cover;
+  color: white;
+  border-radius: 26px;
+  padding: clamp(22px, 5vw, 60px);
+}
+.tk-hero p {
+  color: #e0f8eb;
+  max-width: 495px;
+  margin: 14px 0 24px;
+}
+.tk-hero input {
+  max-width: 510px;
+}
+.tk-hero b {
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9df4cb;
+}
+.tk-grid,
+.tk-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+}
+.tk-grid > * {
+  min-width: 0;
+}
+.tk-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tk-card,
+.tk-panel,
+.tk-item {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: 20px;
+  padding: 20px;
+  min-width: 0;
+}
+.tk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 6px 18px #092c1f04;
+}
+.tk-card p {
+  font-size: 14px;
+  margin-bottom: auto;
+}
+.tk-badge {
+  border-radius: 15px;
+  padding: 12px;
+  display: inline-flex;
+  color: white;
+}
+.tk-panel {
+  margin: 16px 0;
+  padding: clamp(16px, 3vw, 36px);
+}
+.tk-stack,
+.tk #tk-body {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tk-result {
+  background: color-mix(in srgb, var(--accent) 8%, var(--paper));
+  border: 1px solid var(--rule);
+  padding: 20px;
+  border-radius: 16px;
+  white-space: pre-line;
+}
+.tk-item {
+  padding: 12px;
+  margin: 5px 0;
+}
+.tk progress {
+  accent-color: var(--accent);
+  width: 100%;
+}
+.tk-actions {
+  margin: 20px 0;
+}
+.tk footer {
+  margin-top: 40px;
+  text-align: center;
+  color: var(--muted);
+}
+.tk .tk-row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.tk .tk-result strong {
+  color: var(--accent);
+}
+@media (max-width: 1050px) {
+  .tk-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .tk-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 550px) {
+  .tk-cards {
+    grid-template-columns: 1fr;
+  }
+  .tk nav {
+    font-size: 14px;
+  }
+}
+@media print {
+  .tk nav,
+  .tk button,
+  .tk .no-print,
+  .tk footer {
+    display: none;
+  }
+  .tk {
+    --paper: white;
+    --ink: black;
+    --muted: black;
+    --bg: white;
+    --accent: black;
+  }
+}

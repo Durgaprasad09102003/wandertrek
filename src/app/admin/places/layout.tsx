@@ -16,6 +16,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         </Link>
         <div className="hidden items-center gap-5 lg:flex">
           <Link href="/places">Explorer ↗</Link>
+          <Link href="/admin/tools">TrekKit</Link>
           <Link href="/settings">Settings</Link>
           <form action={logout}>
             <button className="pill">Sign out</button>
