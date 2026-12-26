@@ -1,24 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  groups,
-  steps,
-  rows,
-  videoId,
-  type Destination,
-  type Group,
-  type Row,
-} from "@/features/places/fields";
+import { groups, steps, videoId, type Destination, type Group } from "@/features/places/fields";
 import DestinationFields from "./DestinationFields";
 import { clean } from "@/features/places/validate";
-import Photo from "@/features/places/Photo";
 import Guide from "@/features/places/Guide";
-import Suggestions from "./Suggestions";
-import LocationPicker from "./LocationPicker";
-import ImageField from "./ImageField";
 import { api } from "./client";
 
+const excelWarning =
+  "Destination saved, but Excel was not updated. Close Places.xlsx, check write access and save changes again.";
 type Form = Record<string, unknown>;
 export default function Editor({
   initial,
@@ -39,7 +29,9 @@ export default function Editor({
   });
   const [step, go] = useState(preview ? 20 : 0),
     [dirty, mark] = useState(false),
-    [notice, notify] = useState(savedNotice ? "Destination saved" : ""),
+    [notice, notify] = useState(
+      savedNotice === "excel-error" ? excelWarning : savedNotice ? "Destination saved" : "",
+    ),
     [saving, wait] = useState(false);
   const selected = data.categories as string[];
   useEffect(() => {
@@ -86,17 +78,16 @@ export default function Editor({
         jump(step === 0 ? 0 : 1);
         throw Error("Name is required");
       }
-      if (status === "published" && !body.shortDescription && !body.description) {
-        jump(step === 0 ? 0 : 1);
-        throw Error("A description is required to publish");
-      }
       const saved = await api(initial ? "/" + initial._id : "", initial ? "PATCH" : "POST", {
         ...body,
         status,
       });
       mark(false);
-      notify("Saved · " + saved.status);
-      if (!initial) router.replace("/admin/places/" + saved._id + "/edit?saved=1");
+      notify(saved.excelSynced ? "Saved to WanderTrek and Places.xlsx" : excelWarning);
+      if (!initial)
+        router.replace(
+          "/admin/places/" + saved._id + "/edit?saved=" + (saved.excelSynced ? "1" : "excel-error"),
+        );
       router.refresh();
     } catch (e) {
       notify((e as Error).message);
@@ -106,24 +97,6 @@ export default function Editor({
   }
   function render(group: Group) {
     return <DestinationFields key={group.key} group={group} data={data} update={update} />;
-  }
-  function simple(key: string, keys: string[]) {
-    const group = groups.find((g) => g.key === key)!;
-    return render({ ...group, fields: group.fields.filter((f) => keys.includes(f.key)) });
-  }
-  const location = rows(data, "location")[0] || {};
-
-  const cover = rows(data, "coverImage")[0];
-  const gallery = rows(data, "gallery");
-  function applySuggestion(fields: Form, sources: Row[]) {
-    const existing = rows(data, "informationSources");
-    update({
-      ...fields,
-      informationSources: [
-        ...existing,
-        ...sources.filter((s) => !existing.some((x) => x.url === s.url)),
-      ],
-    });
   }
   function review() {
     try {
@@ -163,19 +136,20 @@ export default function Editor({
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-4">
-        <button className="pill" aria-pressed={step === 0} onClick={() => jump(0)}>
-          Quick entry
+      {initial && (
+        <button className="pill mb-4" onClick={() => jump(step === 0 ? 1 : 0)}>
+          {step === 0 ? "Advanced" : "Back to basics"}
         </button>
-        <button className="pill" aria-pressed={step > 0 && step < 20} onClick={() => jump(1)}>
-          Advanced
-        </button>
-      </div>
+      )}
       {step > 0 && (
         <>
           <div className="mb-5 flex items-center gap-3">
             <strong className="shrink-0">{step} / 20</strong>
-            <select aria-label="Form step" value={step} onChange={(e) => jump(Number(e.target.value))}>
+            <select
+              aria-label="Form step"
+              value={step}
+              onChange={(e) => jump(Number(e.target.value))}
+            >
               {steps.map((s, i) => (
                 <option key={s} value={i + 1}>
                   {i + 1}. {s}
@@ -188,95 +162,49 @@ export default function Editor({
       )}
       <fieldset className="grid min-w-0 gap-5" disabled={saving}>
         {step === 0 && (
-          <>
-            <p className="muted">
-              Save a draft with just a name. Add a short description to publish. All other details are
-              optional.
-            </p>
-
-            {simple("basic", ["name", "shortDescription"])}
-            <section className="panel grid gap-3">
-              <h2>Content suggestions</h2>
-              <Suggestions
-                key={String(data.name || "")}
-                name={String(data.name || "")}
-                description={String(data.shortDescription || "")}
-                cover={cover}
-                gallery={gallery}
-                lock={wait}
-                apply={applySuggestion}
+          <div className="panel grid items-start gap-4 sm:grid-cols-2">
+            <label className="grid gap-2">
+              Destination name
+              <input
+                type="text"
+                required
+                maxLength={150}
+                placeholder="e.g. Patagonia, Argentina-Chile"
+                value={String(data.name ?? "")}
+                onChange={(event) => update({ name: event.target.value })}
               />
-
-              {cover?.url ? (
-                <figure>
-                  <figcaption className="mb-2 font-semibold">Cover image</figcaption>
-                  <div className="relative aspect-video w-full max-w-xl overflow-hidden rounded-xl">
-                    <Photo photo={cover} alt={String(data.name || "Destination cover")} eager />
-                  </div>
-                </figure>
-              ) : (
-                !cover?.placeRef && (
-                  <p className="muted">
-                    No cover selected. Find photos above and choose Set as cover, or upload an image
-                    below.
-                  </p>
-                )
-              )}
-              {gallery.some((p) => p.url) && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  {gallery.map(
-                    (photo, i) =>
-                      photo.url && (
-                        <div key={i} className="relative aspect-video overflow-hidden rounded-xl">
-                          <Photo photo={photo} alt={"Gallery photo " + (i + 1)} />
-                        </div>
-                      ),
-                  )}
-                </div>
-              )}
-              <details>
-                <summary className="cursor-pointer font-semibold">
-                  Google photos, upload or image URL
+            </label>
+            <div className="grid min-w-0 gap-2">
+              <span>Categories</span>
+              <details className="rounded-xl border rule">
+                <summary className="cursor-pointer px-4 py-3 break-words">
+                  {selected.length ? selected.join(", ") : "Select categories"}
                 </summary>
-                <ImageField
-                  key={String(data.name || "")}
-                  name={String(data.name || "")}
-                  row={cover || {}}
-                  update={(patch) => update({ coverImage: { ...cover, ...patch } })}
-                />
+                <fieldset className="max-h-64 overflow-y-auto border-t rule p-2">
+                  <legend className="sr-only">Categories</legend>
+                  {[...new Set([...categories, ...selected])].map((category) => (
+                    <label key={category} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-emerald-500/10">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(category)}
+                        onChange={(event) =>
+                          update({
+                            categories: event.target.checked
+                              ? [...selected, category]
+                              : selected.filter((item) => item !== category),
+                          })
+                        }
+                      />
+                      {category}
+                    </label>
+                  ))}
+                </fieldset>
               </details>
-            </section>
-            <section className="panel grid gap-3">
-              <LocationPicker
-                key={String(data.name ?? "")}
-                name={String(data.name ?? "")}
-                select={(match) => update({ location: { ...location, ...match } })}
-              />
-              {location.latitude && location.longitude && (
-                <p>
-                  Weather coordinates: {location.latitude}, {location.longitude}{" "}
-                  <button className="pill" onClick={() => jump(2)}>
-                    Adjust coordinates
-                  </button>
-                </p>
-              )}
-              {simple("location", ["city", "state", "country"])}
-              <label>
-                <input
-                  type="checkbox"
-                  checked={!!data.autoVideos}
-                  onChange={(e) => update({ autoVideos: e.target.checked })}
-                />{" "}
-                Find YouTube travel videos automatically
-              </label>
-              <p className="muted">
-                Uses the destination name and region when a YouTube API key is configured. Customize the
-                search in Advanced, step 18.
-              </p>
-            </section>
-          </>
+              <p className="muted text-sm">Choose one or more. The first selection is primary.</p>
+            </div>
+          </div>
         )}
-        {(step === 0 || step === 2) && (
+        {step === 2 && (
           <section className="panel">
             <h2>Categories</h2>
             <p className="muted mb-3">The first selection is the primary category.</p>
@@ -307,7 +235,9 @@ export default function Editor({
         {notice && (
           <p
             role="status"
-            className={notice.startsWith("Saved") || notice === "Destination saved" ? "accent" : "error"}
+            className={
+              notice.startsWith("Saved") || notice === "Destination saved" ? "accent" : "error"
+            }
           >
             {notice}
           </p>
@@ -328,9 +258,11 @@ export default function Editor({
               </button>
             </>
           )}
-          <button className="pill" onClick={() => jump(step === 20 ? 0 : 20)}>
-            {step === 20 ? "Back to form" : "Preview"}
-          </button>
+          {step > 0 && step < 20 && (
+            <button className="pill" onClick={() => jump(20)}>
+              Preview
+            </button>
+          )}
           {initial && (
             <button
               className={initial.status === "published" ? "pill primary" : "pill"}
@@ -343,7 +275,10 @@ export default function Editor({
             <button
               className="pill"
               onClick={() => {
-                if (initial?.status !== "published" || confirm("Remove this guide from public view?"))
+                if (
+                  initial?.status !== "published" ||
+                  confirm("Remove this guide from public view?")
+                )
                   save("draft");
               }}
             >

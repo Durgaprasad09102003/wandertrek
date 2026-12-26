@@ -1,6 +1,8 @@
+import { liveCover, liveGuide } from "@/features/places/live-guide";
 import { handle } from "@/features/places/http";
 import { categoryList, nearby, published, related, search, visible } from "@/features/places/query";
 import { weather, videos, googlePhoto } from "@/features/places/providers";
+import { rows } from "@/features/places/fields";
 import { Problem } from "@/features/places/validate";
 import Place from "@/models/Place";
 type Context = { params: Promise<{ path?: string[] }> };
@@ -14,6 +16,15 @@ export async function GET(req: Request, ctx: Context) {
     const p = await published(slug);
     if (!p || path.length > 2) throw new Problem("Destination not found", 404);
     if (!action) return p;
+    if (action === "cover") return liveCover(p);
+    if (action === "summary") {
+      const guide = p.shortDescription || p.description ? p : await liveGuide(p, false);
+      return {
+        text: (guide.shortDescription || guide.description || "").slice(0, 500),
+        location: guide.location,
+        source: guide !== p && guide.shortDescription ? rows(guide, "informationSources").at(-1)?.url : undefined,
+      };
+    }
     if (action === "related") return related(p);
     if (action === "nearby") return nearby(p, Math.max(1, Math.min(100, Number(q.get("km")) || 25)));
     if (action === "weather") return weather(p).catch(() => null);

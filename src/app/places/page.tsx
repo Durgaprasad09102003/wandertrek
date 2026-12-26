@@ -28,7 +28,7 @@ export default async function Places() {
       if (typeof value === "string" && value) filters[key] = value;
     }
   }
-  const [initial, categories] = await Promise.all([search(new URLSearchParams()), categoryList()]);
+  const [initial, categories] = await Promise.all([search(new URLSearchParams({ limit: "5" })), categoryList()]);
   return (
     <main>
       <Browse

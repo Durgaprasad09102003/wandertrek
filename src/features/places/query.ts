@@ -1,3 +1,4 @@
+import { sheetPlaces } from "./sheet-places";
 import connectDB from "@/lib/mongodb";
 import Place, { Category } from "@/models/Place";
 import { categories, type Destination } from "./fields";
@@ -23,7 +24,8 @@ export function pageNumber(v: string | null, def = 1, max = 100000) {
 export async function categoryList() {
   await connectDB();
   const extra = await Category.distinct("name");
-  return [...new Set([...categories, ...extra.map(String)])];
+  const sheet = await sheetPlaces();
+  return [...new Set([...sheet.flatMap((p) => p.categories), ...categories, ...extra.map(String)])];
 }
 export async function search(q: URLSearchParams, admin = false) {
   await connectDB();
@@ -96,6 +98,57 @@ export async function search(q: URLSearchParams, admin = false) {
     limit = pageNumber(q.get("limit"), 12, 48),
     sort = q.get("sort") || "recent";
   const order = Object.hasOwn(orders, sort) ? orders[sort] : orders.recent;
+  const sheet = admin ? [] : await sheetPlaces();
+  if (sheet.length) {
+    // Apply the same MongoDB filters and paging to workbook and published records.
+    const existing = await Place.distinct("name", {
+      ...visible,
+      name: { $in: sheet.map((p) => p.name) },
+    }).collation({ locale: "en", strength: 2 });
+    const known = new Set(existing.map((n) => n.toLowerCase()));
+    const docs = sheet
+      .filter((p) => !known.has(p.name.toLowerCase()))
+      .map((p, i) => ({ ...p, sheetOrder: i }));
+    const sortBy =
+      sort === "recent"
+        ? { fromSheet: -1, sheetOrder: 1, ...order, _id: -1 }
+        : { ...order, _id: -1 };
+    const [result] = await Place.collection
+      .aggregate(
+        [
+          { $match: filter },
+          { $project: Object.fromEntries(summary.split(" ").map((k) => [k, 1])) },
+          {
+            $unionWith: {
+              pipeline: [
+                { $documents: { $literal: docs } },
+                { $match: filter },
+                { $set: { fromSheet: 1 } },
+              ],
+            },
+          },
+          {
+            $facet: {
+              items: [
+                { $sort: sortBy },
+                { $skip: (page - 1) * limit },
+                { $limit: limit },
+                { $unset: ["fromSheet", "sheetOrder"] },
+              ],
+              counts: [{ $count: "total" }],
+            },
+          },
+        ],
+        { collation: { locale: "en", strength: 2 } },
+      )
+      .toArray();
+    return {
+      items: JSON.parse(JSON.stringify(result.items)) as Destination[],
+      total: Number(result.counts[0]?.total || 0),
+      page,
+      limit,
+    };
+  }
   const [items, total] = await Promise.all([
     Place.find(filter)
       .select(summary)
@@ -111,6 +164,10 @@ export async function search(q: URLSearchParams, admin = false) {
 export async function published(slug: string): Promise<Destination | null> {
   await connectDB();
   if (!/^[a-z0-9-]{1,220}$/.test(slug)) return null;
+  if (slug.startsWith("sheet-")) {
+    const entry = (await sheetPlaces()).find((p) => p.slug === slug);
+    if (entry) return structuredClone(entry);
+  }
   const place = await Place.findOne({ ...visible, slug })
     .select("-createdBy -updatedBy -informationSources.notes -__v")
     .lean();
@@ -136,7 +193,9 @@ export async function nearby(place: Destination, km: number) {
       },
     },
     { $limit: 24 },
-    { $project: { name: 1, slug: 1, coverImage: 1, categories: 1, shortDescription: 1, metres: 1 } },
+    {
+      $project: { name: 1, slug: 1, coverImage: 1, categories: 1, shortDescription: 1, metres: 1 },
+    },
   ]);
 }
 export async function related(p: Destination) {
@@ -147,7 +206,11 @@ export async function related(p: Destination) {
   if (p.categories.length)
     tests.push({
       $gt: [
-        { $size: { $setIntersection: [{ $ifNull: ["$categories", []] }, { $literal: p.categories }] } },
+        {
+          $size: {
+            $setIntersection: [{ $ifNull: ["$categories", []] }, { $literal: p.categories }],
+          },
+        },
         0,
       ],
     });

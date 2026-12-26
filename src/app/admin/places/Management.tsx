@@ -8,7 +8,13 @@ import DestinationActions from "./DestinationActions";
 import { categories as builtins, sorts } from "@/features/places/fields";
 import Photo from "@/features/places/Photo";
 import { api } from "./client";
-export default function Management({ initial, categories }: { initial: Results; categories: string[] }) {
+export default function Management({
+  initial,
+  categories,
+}: {
+  initial: Results;
+  categories: string[];
+}) {
   const router = useRouter();
   const { data, change, status, params, setParams } = useResults(initial, "/api/admin/places");
   const [notice, set] = useState(""),
@@ -17,8 +23,12 @@ export default function Management({ initial, categories }: { initial: Results; 
   async function perform(path: string, method: string, body?: unknown) {
     wait(true);
     try {
-      await api(path, method, body);
-      set("Changes saved");
+      const result = await api(path, method, body);
+      set(
+        result.excelSynced === false
+          ? "Changes saved, but Places.xlsx could not be updated."
+          : "Changes saved",
+      );
       input("");
       setParams((old) => ({ ...old, page: "1", refresh: String(Date.now()) }));
       router.refresh();
@@ -33,7 +43,11 @@ export default function Management({ initial, categories }: { initial: Results; 
       <details className="mb-6">
         <summary className="accent">Manage custom categories</summary>
         <div className="my-3 flex max-w-lg gap-3">
-          <input aria-label="New category" value={category} onChange={(e) => input(e.target.value)} />
+          <input
+            aria-label="New category"
+            value={category}
+            onChange={(e) => input(e.target.value)}
+          />
           <button
             className="pill"
             disabled={busy || !category.trim()}

@@ -16,8 +16,7 @@ import {
 import { choices, sorts } from "./fields";
 import PlaceActions from "./PlaceActions";
 import { useRouter } from "next/navigation";
-import Card from "./Card";
-import Pagination from "./Pagination";
+import ExploreCard from "./ExploreCard";
 import { useResults, type Results } from "./useResults";
 const advancedFilters: Record<string, string> = {
   continent: "Continent",
@@ -67,7 +66,7 @@ export default function Browse({
 }) {
   const router = useRouter();
   const [notice, notify] = useState("");
-  const { data, params, change, setParams, status } = useResults(initial, "/api/places/search");
+  const { data, params, change, setParams, status, pending } = useResults(initial, "/api/places/search", 5);
   return (
     <>
       <section
@@ -111,7 +110,10 @@ export default function Browse({
       </section>
       <section id="results" className="wrap py-10">
         {Object.keys(filters).length > 0 && (
-          <button className="pill primary mb-3" onClick={() => setParams({ ...filters, page: "1" })}>
+          <button
+            className="pill primary mb-3"
+            onClick={() => setParams({ ...filters, page: "1" })}
+          >
             Use my travel preferences
           </button>
         )}
@@ -156,7 +158,10 @@ export default function Browse({
                       ))}
                     </select>
                   ) : (
-                    <input {...props} type={["budget", "duration"].includes(key) ? "number" : "text"} />
+                    <input
+                      {...props}
+                      type={["budget", "duration"].includes(key) ? "number" : "text"}
+                    />
                   )}
                 </label>
               );
@@ -192,8 +197,8 @@ export default function Browse({
         <p role="status">{status || (!data.total ? "No places found. Try a wider search." : "")}</p>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {data.items.map((p) => (
-            <Card key={p.slug} place={p}>
-              {admin && (
+            <ExploreCard key={p.slug} place={p}>
+              {admin && !p._id.startsWith("sheet-") && (
                 <PlaceActions
                   id={p._id}
                   name={p.name}
@@ -201,23 +206,36 @@ export default function Browse({
                     notify(p.name + " moved to Trash.");
                     setParams((old) => ({
                       ...old,
-                      page: String(data.items.length === 1 ? Math.max(1, data.page - 1) : data.page),
+                      page: "1",
                       refresh: String(Date.now()),
                     }));
                     router.refresh();
                   }}
                 />
               )}
-            </Card>
+            </ExploreCard>
           ))}
         </div>
-        <Pagination
-          data={data}
-          onPage={(page) => {
-            change("page", String(page));
-            document.getElementById("results")?.scrollIntoView();
-          }}
-        />
+        {data.items.length < data.total && (
+          <div className="mt-8 flex flex-col items-center gap-2">
+            <span className="muted text-sm">
+              {data.items.length} of {data.total} places
+            </span>
+            <button
+              className="pill primary"
+              disabled={pending && !status.startsWith("Unable")}
+              onClick={() =>
+                setParams((old) => ({
+                  ...old,
+                  page: pending ? old.page || "1" : String(data.page + 1),
+                  refresh: String(Date.now()),
+                }))
+              }
+            >
+              Load more
+            </button>
+          </div>
+        )}
       </section>
     </>
   );

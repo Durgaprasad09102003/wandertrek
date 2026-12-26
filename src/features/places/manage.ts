@@ -1,3 +1,4 @@
+import { syncExcel } from "./excel-sync";
 import { requireAdmin } from "@/lib/auth/access";
 import { randomUUID } from "node:crypto";
 import { identity } from "./identity";
@@ -9,20 +10,20 @@ import type { Destination } from "./fields";
 
 function check(data: Partial<Destination>) {
   if (!data.name) throw new Problem("Name required");
-  if (data.status === "published" && !data.shortDescription && !data.description)
-    throw new Problem("Add a description before publishing");
 }
 export async function create(raw: unknown) {
   const data = clean(raw);
   check(data);
   const actor = await requireAdmin();
   const fields = { ...data, ...(await identity(String(data.name))), createdBy: actor, updatedBy: actor };
+  let saved;
   try {
-    return await Place.create(fields);
+    saved = await Place.create(fields);
   } catch (error) {
     if ((error as { code?: number }).code !== 11000) throw error;
-    return Place.create({ ...fields, slug: fields.slug + "-" + randomUUID().slice(0, 8) });
+    saved = await Place.create({ ...fields, slug: fields.slug + "-" + randomUUID().slice(0, 8) });
   }
+  return { ...saved.toObject(), excelSynced: await syncExcel(saved) };
 }
 export async function change(id: string, action: string, raw: unknown = {}) {
   const current = await byId(id);
@@ -47,7 +48,7 @@ export async function change(id: string, action: string, raw: unknown = {}) {
       { arrayFilters: [{ "row.slug": current.slug }] },
     );
     await cleanup(current).catch(() => console.warn("Place media cleanup pending"));
-    return { removed: true };
+    return { removed: true, excelSynced: await syncExcel(current, true) };
   }
   const fields =
     action === "delete"
@@ -66,5 +67,5 @@ export async function change(id: string, action: string, raw: unknown = {}) {
     { returnDocument: "after", runValidators: true },
   );
   if (!updated) throw new Problem("Destination changed. Reload and retry.", 409);
-  return updated;
+  return { ...updated.toObject(), excelSynced: await syncExcel(updated) };
 }

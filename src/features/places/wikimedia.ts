@@ -2,6 +2,7 @@ import { Problem } from "./validate";
 import type { Row } from "./fields";
 type Page = {
   title: string;
+  coordinates?: { lat: number; lon: number }[];
   pageid: number;
   index: number;
   extract?: string;
@@ -102,7 +103,7 @@ async function covers(articles: Page[]) {
     })
     .slice(0, 6);
 }
-export async function suggestions(query: string) {
+export async function suggestions(query: string, exact = false) {
   const name = query.trim();
   if (name.length < 2 || name.length > 150) throw new Problem("Enter a destination name");
   const articles = await pages("en.wikipedia.org", {
@@ -110,7 +111,7 @@ export async function suggestions(query: string) {
     gsrsearch: name,
     gsrlimit: "3",
     gsrnamespace: "0",
-    prop: "extracts|pageimages|images",
+    prop: exact ? "extracts|coordinates" : "extracts|pageimages|images",
     exintro: "1",
     explaintext: "1",
     exchars: "480",
@@ -122,7 +123,7 @@ export async function suggestions(query: string) {
     throw new Problem("Wikipedia is unavailable. Try again or enter details manually.", 503);
   });
   articles.sort((a, b) => a.index - b.index);
-  const photos = await covers(articles).catch(() => null);
+  const photos = exact ? [] : await covers(articles).catch(() => null);
   return {
     photos,
     articles: articles.flatMap((a) => {
@@ -133,6 +134,8 @@ export async function suggestions(query: string) {
         ? [
             {
               text,
+              title: a.title,
+              point: a.coordinates?.[0],
               source: {
                 name: "Wikipedia contributors · " + a.title,
                 url: "https://en.wikipedia.org/?curid=" + a.pageid,

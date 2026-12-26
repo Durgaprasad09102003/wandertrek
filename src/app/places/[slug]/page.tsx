@@ -1,3 +1,4 @@
+import { liveGuide } from "@/features/places/live-guide";
 import { account } from "@/lib/auth/session";
 import { localDate } from "@/features/settings/config";
 import TrackView from "@/components/settings/TrackView";
@@ -18,7 +19,7 @@ const load = cache(async (slug: string) => {
   await requireMember();
   const p = await published(slug);
   if (!p) notFound();
-  return p;
+  return liveGuide(p);
 });
 const base = process.env.APP_URL || "http://localhost:3000";
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -96,7 +97,7 @@ export default async function Page({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
       />
-      {(await isAdmin()) && (
+      {!p._id.startsWith("sheet-") && (await isAdmin()) && (
         <div className="wrap mb-4 flex flex-wrap items-center justify-between gap-2">
           <strong>{p.name}</strong>
           <PlaceActions id={p._id} name={p.name} />

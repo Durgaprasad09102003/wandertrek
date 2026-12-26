@@ -25,6 +25,7 @@ function PhotoContent({
   index?: number;
   eager?: boolean;
 }) {
+  const [preview, setPreview] = useState(false);
   const [resolved, setResolved] = useState<Row>(),
     [broken, setBroken] = useState(false);
   useEffect(() => {
@@ -43,16 +44,18 @@ function PhotoContent({
         <Mountain size={56} />
       </div>
     );
-  const src = item.url.replace(
+  const src = (preview ? item.preview : item.url).replace(
     /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(v\d+\/)/,
     "$1f_auto,q_auto,w_" + (eager ? 1800 : 900) + "/$2",
   );
   const provider =
-    item.source === "Unsplash"
-      ? "https://unsplash.com/?utm_source=wandertrek&utm_medium=referral"
-      : item.source === "Pexels"
-        ? "https://www.pexels.com/"
-        : "";
+    item.source === "Pixabay"
+      ? "https://pixabay.com/"
+      : item.source === "Unsplash"
+        ? "https://unsplash.com/?utm_source=wandertrek&utm_medium=referral"
+        : item.source === "Pexels"
+          ? "https://www.pexels.com/"
+          : "";
   return (
     <>
       <Image
@@ -68,7 +71,7 @@ function PhotoContent({
         }
         loading={eager ? "eager" : "lazy"}
         className="object-cover transition duration-700 group-hover:scale-105"
-        onError={() => setBroken(true)}
+        onError={() => (item.preview && !preview ? setPreview(true) : setBroken(true))}
       />
       {(item.attribution || item.source) && (
         <span className="absolute bottom-1 right-1 z-10 max-w-[95%] break-words rounded bg-black/70 px-2 py-1 text-xs text-white">
