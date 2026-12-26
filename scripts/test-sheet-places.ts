@@ -1,8 +1,11 @@
+import { exportPlaces } from "../src/features/places/export-places";
+import JSZip from "jszip";
+import { readFile, writeFile } from "node:fs/promises";
 import { syncExcel } from "../src/features/places/excel-sync";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
 import mongoose from "mongoose";
 import { Workbook } from "exceljs";
-import { search, categoryList, published } from "../src/features/places/query";
+import { search, byId, categoryList, published } from "../src/features/places/query";
 import Place from "../src/models/Place";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir } from "node:fs/promises";
@@ -23,7 +26,15 @@ async function main() {
     for (let i = 1; i <= 12; i++) s.addRow(["Place " + i, i <= 7 ? "Hills" : "Beaches"]);
     s.addRow(["Place 1", "Lakes"]);
     s.addRow(["City", "Cities"]);
-    await b.xlsx.writeFile("places-excel/test.xlsx");
+    const file = "places-excel/test.xlsx";
+    await b.xlsx.writeFile(file);
+    const zip = await JSZip.loadAsync(await readFile(file));
+    const xml = await zip.file("xl/workbook.xml")!.async("string");
+    zip.file(
+      "xl/workbook.xml",
+      xml.replace('xmlns="', 'xmlns:x="').replace(/<(\/?)([A-Za-z])/g, "<$1x:$2"),
+    );
+    await writeFile(file, await zip.generateAsync({ type: "nodebuffer" }));
     const entry = {
       _id: "test-id",
       name: "Manali",
@@ -55,7 +66,10 @@ async function main() {
       for (const [i, count] of counts.entries()) {
         const result = await get(i + 1, category);
         assert.equal(result.items.length, count);
-        assert.equal(result.total, counts.reduce<number>((sum, n) => sum + n, 0));
+        assert.equal(
+          result.total,
+          counts.reduce<number>((sum, n) => sum + n, 0),
+        );
         names.push(...result.items.map((x) => x.name));
       }
       console.log(category || "All", names);
@@ -68,6 +82,36 @@ async function main() {
     const first = (await get(1)).items[0];
     assert.equal((await published(first.slug))?.name, "Manual hills");
     assert.equal(await Place.countDocuments(), 1);
+    const authPath = require.resolve("../src/lib/auth/access");
+    require.cache[authPath] = {
+      exports: { requireAdmin: async () => "test-admin" },
+      loaded: true,
+    } as NodeModule;
+    const admin = await search(new URLSearchParams({ q: first.name }), true);
+    assert.equal(admin.total, 1);
+    assert.equal((await byId(first._id)).name, first.name);
+    const { change } = await import("../src/features/places/manage");
+    await change(first._id, "edit", { name: "Renamed hills", categories: ["Mountains"] });
+    assert.equal((await published(first.slug))?.name, "Renamed hills");
+    assert.equal((await get(1)).total, 15);
+    const response = await exportPlaces();
+    const exported = new Workbook();
+    await exported.xlsx.load(await response.arrayBuffer());
+    assert.equal(exported.worksheets[0].rowCount, 16);
+    await change(first._id, "delete");
+    assert.equal(await published(first.slug), null);
+    assert.equal((await get(1)).total, 14);
+    const trash = await search(new URLSearchParams({ status: "trash" }), true);
+    assert.equal(trash.total, 1);
+    await change(trash.items[0]._id, "restore");
+    assert.equal(await published(first.slug), null);
+    await change(first._id, "publish");
+    assert.equal((await published(first.slug))?.name, "Renamed hills");
+    await change(first._id, "delete");
+    await change(first._id, "purge");
+    assert.equal(await published(first.slug), null);
+    assert.equal((await get(1)).total, 14);
+    console.log("Admin edit, export, trash, restore, publish and purge passed");
   } finally {
     await mongoose.disconnect();
     await db.stop();

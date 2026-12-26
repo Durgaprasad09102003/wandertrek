@@ -31,7 +31,9 @@ export async function handle(req: Request, admin: boolean, run: () => Promise<un
         throw new Problem("Invalid origin", 403);
     }
     await connectDB();
-    return Response.json(await run(), { status, headers: { "Cache-Control": "private, no-store" } });
+    const result = await run();
+    if (result instanceof Response) return result;
+    return Response.json(result, { status, headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     if (isDatabaseUnavailable(e)) return unavailableResponse();
     const duplicate = (e as { code?: number })?.code === 11000;

@@ -1,3 +1,4 @@
+import { loadPlacesBook } from "./load-places-book";
 import { Workbook } from "exceljs";
 import { mkdir, rename, rm, stat } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -20,10 +21,9 @@ async function version() {
 }
 
 async function writeEntry(place: Entry, remove: boolean) {
-  const book = new Workbook();
   const before = await version();
-  if (before) await book.xlsx.readFile(file);
-  else {
+  const book = before ? await loadPlacesBook(file) : new Workbook();
+  if (!before) {
     if (remove || place.deletedAt) return;
     await mkdir(folder, { recursive: true });
     book.addWorksheet("Places").addRow(["Place Name", "Category"]);
@@ -70,6 +70,11 @@ async function writeEntry(place: Entry, remove: boolean) {
 
 let pending = Promise.resolve();
 export function syncExcel(place: Entry, remove = false) {
+  if (
+    process.env.NODE_ENV === "production" ||
+    ("slug" in place && String(place.slug).startsWith("sheet-"))
+  )
+    return null;
   const task = pending.then(() => writeEntry(place, remove));
   pending = task.catch(() => {});
   return task.then(

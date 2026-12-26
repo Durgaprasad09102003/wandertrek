@@ -28,6 +28,7 @@
     "google-auth-library": "^11.4.1",
     "gsap": "^3.15.1",
     "jsonwebtoken": "^9.0.3",
+    "jszip": "^3.10.2",
     "jspdf": "^4.2.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.94.0",

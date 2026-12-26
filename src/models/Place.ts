@@ -50,3 +50,5 @@ export const Counter =
   models.PlaceCounter || model("PlaceCounter", new Schema({ _id: String, value: Number }));
 export const Category =
   models.PlaceCategory || model("PlaceCategory", new Schema({ name: { type: String, unique: true } }));
+
+export const RemovedSheetPlace = models.RemovedSheetPlace || model("RemovedSheetPlace", new Schema({ _id: String }));

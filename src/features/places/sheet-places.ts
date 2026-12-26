@@ -1,4 +1,4 @@
-import { Workbook } from "exceljs";
+import { loadPlacesBook } from "./load-places-book";
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -12,8 +12,11 @@ async function readFiles(files: string[]) {
   const names = new Map<string, Destination>();
   const labels = new Map(categories.map((c) => [c.toLowerCase(), c]));
   for (const file of files) {
-    const book = new Workbook();
-    await book.xlsx.readFile(path.join(folder, file));
+    const book = await loadPlacesBook(path.join(folder, file)).catch((error) => {
+      console.error("Unable to read workbook", file, error);
+      return null;
+    });
+    if (!book) continue;
     for (const sheet of book.worksheets) {
       if (sheet.state !== "visible") continue;
       const hasIds = sheet.getCell("D1").text.trim().toLowerCase() === "wandertrek id";
@@ -41,6 +44,7 @@ async function readFiles(files: string[]) {
           const date = book.modified?.toISOString() || new Date(0).toISOString();
           item = {
             _id: slug,
+            placeId: "XLS-" + slug.slice(-12),
             slug,
             name,
             categories: [],
@@ -50,7 +54,14 @@ async function readFiles(files: string[]) {
             updatedAt: date,
             viewCount: 0,
             gallery: [],
-            location: {},
+            location: {
+              ...(sheet.getCell("D1").text.startsWith("Country")
+                ? { country: row.getCell(4).text.trim() }
+                : {}),
+              ...(sheet.getCell("E1").text.startsWith("Continent")
+                ? { continent: row.getCell(5).text.trim() }
+                : {}),
+            },
           } as unknown as Destination;
           names.set(key, item);
         }

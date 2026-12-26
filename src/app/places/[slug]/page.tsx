@@ -97,7 +97,7 @@ export default async function Page({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
       />
-      {!p._id.startsWith("sheet-") && (await isAdmin()) && (
+      {(await isAdmin()) && (
         <div className="wrap mb-4 flex flex-wrap items-center justify-between gap-2">
           <strong>{p.name}</strong>
           <PlaceActions id={p._id} name={p.name} />

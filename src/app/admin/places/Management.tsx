@@ -109,6 +109,9 @@ export default function Management({
             </option>
           ))}
         </select>
+        <a className="pill" href="/api/admin/places/export" download>
+          Download Excel
+        </a>
         <Link className="pill primary" href="/admin/places/create">
           + Add destination
         </Link>

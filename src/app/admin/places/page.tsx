@@ -5,8 +5,7 @@ import Management from "./Management";
 export default async function Dashboard() {
   await requireAdmin();
   const [initial, categories] = await Promise.all([search(new URLSearchParams(), true), categoryList()]);
-  const [published, draft, unpublished, featured, trash, top] = await Promise.all([
-    Place.countDocuments({ status: "published", deletedAt: null }),
+  const [draft, unpublished, featured, trash, top] = await Promise.all([
     Place.countDocuments({ status: "draft", deletedAt: null }),
     Place.countDocuments({ status: "unpublished", deletedAt: null }),
     Place.countDocuments({ isFeatured: true, deletedAt: null }),
@@ -19,7 +18,7 @@ export default async function Dashboard() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         {Object.entries({
           Total: initial.total,
-          Published: published,
+          Published: initial.total - draft - unpublished,
           Drafts: draft,
           Unpublished: unpublished,
           Featured: featured,

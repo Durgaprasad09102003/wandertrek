@@ -1,3 +1,4 @@
+import { exportPlaces } from "@/features/places/export-places";
 import { suggestions, trackSelection } from "@/features/places/photo-search";
 import { findLocations } from "@/features/places/open-meteo";
 import { handle, body } from "@/features/places/http";
@@ -21,6 +22,7 @@ async function route(req: Request, ctx: Context) {
       if (path.length > 2) throw new Problem("Unknown endpoint", 404);
       if (method === "GET") {
         if (!id) return search(q, true);
+        if (id === "export" && !action) return exportPlaces();
         if (id === "suggestions" && !action) return suggestions(q.get("q") || "");
         if (id === "locations" && !action) return findLocations(q.get("q") || "");
         if (id === "categories") return categoryList();

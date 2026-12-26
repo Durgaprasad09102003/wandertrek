@@ -11,7 +11,6 @@ export default async function Edit({
 }) {
   await requireAdmin();
   const { id } = await params;
-  if (!/^[\da-f]{24}$/i.test(id)) notFound();
   const p = await byId(id).catch(() => null);
   if (!p || p.deletedAt) notFound();
   return (

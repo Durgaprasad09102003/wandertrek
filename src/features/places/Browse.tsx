@@ -198,7 +198,7 @@ export default function Browse({
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {data.items.map((p) => (
             <ExploreCard key={p.slug} place={p}>
-              {admin && !p._id.startsWith("sheet-") && (
+              {admin && (
                 <PlaceActions
                   id={p._id}
                   name={p.name}

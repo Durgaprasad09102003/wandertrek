@@ -83,10 +83,19 @@ export default function Editor({
         status,
       });
       mark(false);
-      notify(saved.excelSynced ? "Saved to WanderTrek and Places.xlsx" : excelWarning);
+      notify(
+        saved.excelSynced === null
+          ? "Saved to WanderTrek"
+          : saved.excelSynced
+            ? "Saved to WanderTrek and Places.xlsx"
+            : excelWarning,
+      );
       if (!initial)
         router.replace(
-          "/admin/places/" + saved._id + "/edit?saved=" + (saved.excelSynced ? "1" : "excel-error"),
+          "/admin/places/" +
+            saved._id +
+            "/edit?saved=" +
+            (saved.excelSynced === false ? "excel-error" : "1"),
         );
       router.refresh();
     } catch (e) {
@@ -183,7 +192,10 @@ export default function Editor({
                 <fieldset className="max-h-64 overflow-y-auto border-t rule p-2">
                   <legend className="sr-only">Categories</legend>
                   {[...new Set([...categories, ...selected])].map((category) => (
-                    <label key={category} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-emerald-500/10">
+                    <label
+                      key={category}
+                      className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-emerald-500/10"
+                    >
                       <input
                         type="checkbox"
                         checked={selected.includes(category)}
